@@ -1,0 +1,102 @@
+name: SDK Bug Report
+description: Report a bug in one of the Streamline SDKs
+labels: ["bug", "sdk"]
+body:
+  - type: dropdown
+    id: sdk
+    attributes:
+      label: SDK
+      description: Which SDK is affected?
+      options:
+        - Java SDK
+        - Python SDK
+        - Go SDK
+        - Node.js SDK
+        - Rust SDK
+        - .NET SDK
+        - WASM SDK
+    validations:
+      required: true
+
+  - type: input
+    id: sdk-version
+    attributes:
+      label: SDK Version
+      description: "Version of the SDK (e.g., 0.2.0)"
+      placeholder: "0.2.0"
+    validations:
+      required: true
+
+  - type: input
+    id: server-version
+    attributes:
+      label: Server Version
+      description: "Output of `streamline --version` (if applicable)"
+    validations:
+      required: false
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: A clear description of the bug
+    validations:
+      required: true
+
+  - type: textarea
+    id: code-sample
+    attributes:
+      label: Code Sample
+      description: Minimal code to reproduce the issue
+      render: shell
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Behavior
+      description: What did you expect to happen?
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual Behavior
+      description: What actually happened? Include error messages and stack traces.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating System
+      options:
+        - Linux
+        - macOS
+        - Windows
+        - Docker
+        - Kubernetes
+        - Browser (WASM)
+    validations:
+      required: true
+
+  - type: input
+    id: runtime-version
+    attributes:
+      label: Runtime Version
+      description: "Language/runtime version (e.g., Java 17, Python 3.12, Go 1.22, Node 20)"
+    validations:
+      required: true
+  - type: dropdown
+    id: contribution-level
+    attributes:
+      label: Contribution Level
+      description: How difficult is this issue to resolve? Helps maintainers tag issues for contributors.
+      options:
+        - Good first issue
+        - Help wanted
+        - Experienced contributors
+    validations:
+      required: false

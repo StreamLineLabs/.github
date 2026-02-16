@@ -1,0 +1,71 @@
+name: Documentation Improvement
+description: Suggest improvements to documentation
+labels: ["documentation"]
+body:
+  - type: dropdown
+    id: doc-type
+    attributes:
+      label: Documentation Area
+      description: Which area of documentation needs improvement?
+      options:
+        - Getting Started / Quick Start
+        - API Reference
+        - SDK Documentation
+        - Architecture / Design Docs
+        - Configuration Reference
+        - Deployment Guide (Docker, Helm, K8s)
+        - Migration Guide (from Kafka)
+        - Examples / Tutorials
+        - CLI Reference
+        - Contributing Guide
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: page-url
+    attributes:
+      label: Page URL or File Path
+      description: Link to the documentation page or file path in the repository
+      placeholder: "https://streamlinelabs.github.io/... or docs/getting-started/..."
+    validations:
+      required: false
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What's wrong or missing?
+      description: Describe what's inaccurate, unclear, outdated, or missing
+    validations:
+      required: true
+
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Suggested Improvement
+      description: How should the documentation be improved?
+    validations:
+      required: true
+
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Impact
+      description: How much does this affect users?
+      options:
+        - "Blocker: Users cannot proceed without this information"
+        - "Major: Users are confused or misled"
+        - "Minor: Cosmetic or nice-to-have improvement"
+    validations:
+      required: true
+  - type: dropdown
+    id: contribution-level
+    attributes:
+      label: Contribution Level
+      description: How difficult is this issue to resolve? Helps maintainers tag issues for contributors.
+      options:
+        - Good first issue
+        - Help wanted
+        - Experienced contributors
+    validations:
+      required: false
