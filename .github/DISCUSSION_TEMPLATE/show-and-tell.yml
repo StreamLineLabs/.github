@@ -1,0 +1,21 @@
+title: "[Show] "
+labels: ["show-and-tell"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Share what you've built with Streamline! We love seeing community projects.
+  - type: textarea
+    id: project
+    attributes:
+      label: What did you build?
+      description: Tell us about your project using Streamline.
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Link
+      description: URL to your project, blog post, or demo (optional).
+    validations:
+      required: false

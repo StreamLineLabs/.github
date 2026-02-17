@@ -1,0 +1,46 @@
+name: Stale Issues & PRs
+
+on:
+  schedule:
+    - cron: '30 6 * * *'  # Daily at 6:30 UTC
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  pull-requests: write
+
+jobs:
+  stale:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/stale@v9
+        with:
+          # Issue configuration
+          days-before-stale: 60
+          days-before-close: 14
+          stale-issue-label: stale
+          stale-issue-message: >
+            This issue has been automatically marked as stale because it has not had
+            recent activity. It will be closed in 14 days if no further activity occurs.
+            If this issue is still relevant, please comment or remove the stale label.
+          close-issue-message: >
+            This issue was closed because it has been inactive for 74 days.
+            Feel free to reopen if it's still relevant.
+
+          # PR configuration
+          days-before-pr-stale: 30
+          days-before-pr-close: 7
+          stale-pr-label: stale
+          stale-pr-message: >
+            This pull request has been automatically marked as stale because it has not had
+            recent activity. It will be closed in 7 days if no further activity occurs.
+          close-pr-message: >
+            This pull request was closed because it has been inactive for 37 days.
+            Feel free to reopen when you're ready to continue.
+
+          # Labels that prevent stale marking
+          exempt-issue-labels: pinned,security,bug,enhancement
+          exempt-pr-labels: pinned,security,work-in-progress
+
+          # Don't process more than 30 items per run to avoid rate limits
+          operations-per-run: 30

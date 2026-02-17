@@ -1,0 +1,41 @@
+title: "[Q&A] "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for asking! Please search existing discussions first to avoid duplicates.
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: What would you like to know?
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Core Server
+        - Java SDK
+        - Python SDK
+        - Go SDK
+        - Node.js SDK
+        - Rust SDK
+        - .NET SDK
+        - WASM SDK
+        - Kubernetes Operator
+        - Terraform Provider
+        - Deployment (Docker/Helm/K8s)
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Any relevant details, code snippets, or configuration.
+    validations:
+      required: false

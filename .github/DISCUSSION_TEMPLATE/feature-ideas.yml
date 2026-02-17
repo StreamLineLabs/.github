@@ -1,0 +1,32 @@
+title: "[Idea] "
+labels: ["enhancement", "idea"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Share your feature idea! Check the [ROADMAP](../ROADMAP.md) first to see if it's already planned.
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Feature proposal
+      description: Describe the feature you'd like to see.
+    validations:
+      required: true
+  - type: textarea
+    id: use-case
+    attributes:
+      label: Use case
+      description: What problem does this solve? Who benefits?
+    validations:
+      required: true
+  - type: dropdown
+    id: effort
+    attributes:
+      label: Estimated effort
+      options:
+        - Small (hours)
+        - Medium (days)
+        - Large (weeks)
+        - Not sure
+    validations:
+      required: false
