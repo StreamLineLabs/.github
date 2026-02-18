@@ -1,0 +1,43 @@
+name: Rust CI
+
+on:
+  workflow_call:
+    inputs:
+      features:
+        description: 'Cargo features to test'
+        required: false
+        type: string
+        default: ''
+      rust-version:
+        description: 'Rust toolchain version'
+        required: false
+        type: string
+        default: 'stable'
+
+jobs:
+  check:
+    name: Check & Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ inputs.rust-version }}
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Format
+        run: cargo fmt --all -- --check
+      - name: Clippy
+        run: |
+          if [ -n "${{ inputs.features }}" ]; then
+            cargo clippy --all-targets --features "${{ inputs.features }}" -- -D warnings
+          else
+            cargo clippy --all-targets -- -D warnings
+          fi
+      - name: Test
+        run: |
+          if [ -n "${{ inputs.features }}" ]; then
+            cargo test --features "${{ inputs.features }}"
+          else
+            cargo test
+          fi
