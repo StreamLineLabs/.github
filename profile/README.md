@@ -34,6 +34,14 @@ curl -fsSL https://raw.githubusercontent.com/streamlinelabs/streamline/main/scri
 streamline
 ```
 
+## Community
+
+- 💬 [GitHub Discussions](https://github.com/streamlinelabs/streamline/discussions) — Ask questions, share ideas
+- 💭 [Discord](https://discord.gg/streamlinelabs) — Real-time chat with the community
+- 🐛 [Issue Tracker](https://github.com/streamlinelabs/streamline/issues) — Bug reports and feature requests
+- 📖 [Documentation](https://streamlinelabs.dev) — Guides, API reference, tutorials
+- 🗺️ [Roadmap](https://github.com/streamlinelabs/.github/blob/main/ROADMAP.md) — What's coming next
+
 ## License
 
 Apache-2.0
