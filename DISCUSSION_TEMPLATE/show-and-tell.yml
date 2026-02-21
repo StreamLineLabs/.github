@@ -1,0 +1,23 @@
+labels: [show-and-tell]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## Show & Tell
+        Share what you've built with Streamline! Blog posts, projects, integrations, benchmarks — all welcome.
+
+  - type: textarea
+    id: showcase
+    attributes:
+      label: What did you build?
+      description: Describe your project or share a link.
+      placeholder: "I built a real-time analytics dashboard using Streamline + DuckDB..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: tech-stack
+    attributes:
+      label: Tech Stack
+      description: What technologies did you use alongside Streamline?
+      placeholder: "Python SDK, React, PostgreSQL CDC connector"

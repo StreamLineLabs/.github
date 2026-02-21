@@ -1,0 +1,70 @@
+name: Release Checklist
+description: Track a new version release across all repos
+title: "Release v[VERSION]"
+labels: [release]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: "0.3.0"
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: pre-release
+    attributes:
+      label: Pre-Release
+      options:
+        - label: All CI checks pass on `main` across all repos
+        - label: CHANGELOGs updated with release date
+        - label: Version bumped in core Cargo.toml
+        - label: Version bumped in all 7 SDK repos
+        - label: Benchmarks run and reviewed
+        - label: v1-checklist.md reviewed
+
+  - type: checkboxes
+    id: core-release
+    attributes:
+      label: Core Release
+      options:
+        - label: "Tag created: `git tag -a vX.Y.Z`"
+        - label: GitHub Release published with binaries + streamline.h
+        - label: SBOM generated and attested
+        - label: crates.io publish succeeded
+        - label: Homebrew formula PR auto-created and merged
+        - label: Benchmark dashboard updated
+
+  - type: checkboxes
+    id: sdk-release
+    attributes:
+      label: SDK Publishing
+      options:
+        - label: "Java SDK → Maven Central"
+        - label: "Python SDK → PyPI"
+        - label: "Node.js SDK → npm"
+        - label: "Go SDK → Go proxy (tag)"
+        - label: "Rust SDK → crates.io"
+        - label: ".NET SDK → NuGet"
+        - label: "WASM SDK → npm"
+        - label: "Testcontainers → Maven/PyPI/npm/Go"
+
+  - type: checkboxes
+    id: ecosystem
+    attributes:
+      label: Ecosystem Updates
+      options:
+        - label: Helm chart version updated
+        - label: Terraform provider version updated
+        - label: VS Code extension published
+        - label: Docker images tagged
+        - label: Documentation version created
+
+  - type: checkboxes
+    id: announce
+    attributes:
+      label: Announcement
+      options:
+        - label: GitHub Release notes finalized
+        - label: Blog post published
+        - label: Discord announcement
