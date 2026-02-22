@@ -17,6 +17,9 @@
 | [streamline-node-sdk](https://github.com/streamlinelabs/streamline-node-sdk) | Node.js/TypeScript SDK |
 | [streamline-rust-sdk](https://github.com/streamlinelabs/streamline-rust-sdk) | Rust client SDK |
 | [streamline-dotnet-sdk](https://github.com/streamlinelabs/streamline-dotnet-sdk) | .NET SDK |
+| [streamline-wasm-sdk](https://github.com/streamlinelabs/streamline-wasm-sdk) | Browser WASM SDK |
+| [streamline-cloud](https://github.com/streamlinelabs/streamline-cloud) | Managed cloud platform |
+| [streamline-marketplace](https://github.com/streamlinelabs/streamline-marketplace) | WASM transform marketplace |
 | [streamline-docs](https://github.com/streamlinelabs/streamline-docs) | Documentation website |
 | [streamline-vscode](https://github.com/streamlinelabs/streamline-vscode) | VS Code extension |
 
