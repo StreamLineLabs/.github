@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use Streamline in your research or work, please cite it as below."
+title: "Streamline: The Redis of Streaming"
+abstract: >-
+  Streamline is a Kafka-protocol-compatible, single-binary streaming platform
+  (<10MB, zero config) with multi-protocol support (MQTT, AMQP, gRPC),
+  SQL-on-streams (StreamQL), WASM transform marketplace, and embeddable
+  library mode. It provides 8 language SDKs and 30 native connectors.
+type: software
+authors:
+  - given-names: Jose David
+    family-names: Baena
+    alias: josedab
+license: Apache-2.0
+repository-code: "https://github.com/streamlinelabs/streamline"
+url: "https://streamlinelabs.dev"
+keywords:
+  - streaming
+  - kafka
+  - event-streaming
+  - message-queue
+  - mqtt
+  - rust
+  - real-time-data
+  - edge-computing
+version: 0.2.0
+date-released: "2026-02-01"
