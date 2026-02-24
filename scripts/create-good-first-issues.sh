@@ -274,6 +274,134 @@ Add a VS Code status bar item that shows whether the extension is connected to a
 - Look at existing extension activation in \`src/extension.ts\`"
 
 echo ""
+echo "=== Phase 2: Connector & Conformance Issues ==="
+echo ""
+
+# ─── Connector Implementation Issues ───
+echo "🔌 Creating connector implementation issues..."
+
+create_issue "streamline" \
+    "[connector] Implement Elasticsearch sink" \
+    "## Implement Elasticsearch Sink Connector
+
+The connector catalog in \`src/connect/hub.rs\` defines an \`elasticsearch-sink\` connector.
+Implement the actual I/O logic using the native connector trait in \`src/connect/native.rs\`.
+
+**Config keys:** hosts, index, username, password, batch_size
+**Reference:** \`src/connect/hub.rs\` → ConnectorEntry for elasticsearch-sink
+
+## Getting Started
+1. Read the existing \`ConsoleSinkConnector\` in \`src/connect/native.rs\` for the pattern
+2. Implement \`SinkConnector\` trait with HTTP bulk index API calls
+3. Add unit tests
+
+Run: \`cargo test\`"
+
+create_issue "streamline" \
+    "[connector] Implement Redis sink (XADD/SET/PUBLISH)" \
+    "## Implement Redis Sink Connector
+
+Implement the \`redis-sink\` connector from the hub catalog.
+Support three Redis operations: XADD (Streams), SET, and PUBLISH.
+
+**Config keys:** url, command, key_field, stream_name
+**Pattern:** Follow \`SinkConnector\` trait in \`src/connect/native.rs\`
+
+Run: \`cargo test\`"
+
+create_issue "streamline" \
+    "[connector] Implement HTTP webhook sink" \
+    "## Implement HTTP Webhook Sink
+
+Forward messages to an HTTP endpoint via POST with configurable batching and retry.
+
+**Config keys:** url, method, headers, batch_size, retry_count
+**Pattern:** Follow \`SinkConnector\` trait
+
+Run: \`cargo test\`"
+
+create_issue "streamline" \
+    "[connector] Implement Slack notification sink" \
+    "## Implement Slack Sink Connector
+
+Send messages to Slack channels via incoming webhook URL.
+Support message templates and channel override.
+
+**Config keys:** webhook_url, channel, username, template
+
+Run: \`cargo test\`"
+
+create_issue "streamline" \
+    "[connector] Implement file source (tail mode)" \
+    "## Implement File Source Connector
+
+Read lines from files in tail mode (like \`tail -f\`).
+Use tokio::fs with inotify (Linux) or kqueue (macOS) for file watching.
+
+**Config keys:** path, mode (full/tail), delimiter
+
+Run: \`cargo test\`"
+
+# ─── SDK Conformance Issues ───
+echo "🧪 Creating conformance test issues..."
+
+create_issue "streamline-java-sdk" \
+    "[conformance] Implement C01-C05 connection tests" \
+    "## SDK Conformance: Connection & Discovery Tests
+
+Implement tests C01-C05 from \`streamline/tests/cross_sdk/CONFORMANCE_SPEC.md\`:
+- C01: connect_basic
+- C02: connect_metadata
+- C03: connect_api_versions
+- C04: connect_invalid_addr
+- C05: connect_close
+
+Use the existing Testcontainers module for container lifecycle.
+
+Run: \`mvn test\`"
+
+create_issue "streamline-python-sdk" \
+    "[conformance] Implement P01-P08 producer tests" \
+    "## SDK Conformance: Producer Tests
+
+Implement tests P01-P08 from \`streamline/tests/cross_sdk/CONFORMANCE_SPEC.md\`:
+- P01: produce_single, P02: produce_keyed, P03: produce_batch
+- P04: produce_null_key, P05: produce_large_value
+- P06: produce_headers, P07: produce_multi_partition, P08: produce_json_value
+
+Run: \`pytest tests/\`"
+
+create_issue "streamline-go-sdk" \
+    "[conformance] Implement G01-G08 consumer group tests" \
+    "## SDK Conformance: Consumer Group Tests
+
+Implement tests G01-G08 from \`streamline/tests/cross_sdk/CONFORMANCE_SPEC.md\`:
+- G01: group_join, G02: group_commit_offset, G03: group_fetch_offset
+- G04: group_auto_commit, G05: group_rebalance, G06: group_leave
+- G07: group_independent, G08: group_describe
+
+Run: \`go test ./...\`"
+
+create_issue "streamline-node-sdk" \
+    "[conformance] Implement N01-N10 consumer tests" \
+    "## SDK Conformance: Consumer Tests
+
+Implement tests N01-N10 from \`streamline/tests/cross_sdk/CONFORMANCE_SPEC.md\`:
+Consumer tests covering ordering, headers, large messages, multi-partition, and offset seeking.
+
+Run: \`npm test\`"
+
+create_issue "streamline-dotnet-sdk" \
+    "[conformance] Implement E01-E05 error handling tests" \
+    "## SDK Conformance: Error Handling Tests
+
+Implement tests E01-E05 from \`streamline/tests/cross_sdk/CONFORMANCE_SPEC.md\`:
+- E01: error_unknown_topic, E02: error_invalid_partition
+- E03: error_invalid_offset, E04: error_is_retryable, E05: error_has_hint
+
+Run: \`dotnet test\`"
+
+echo ""
 echo "=== Done! ==="
 echo "Total issues created across the organization."
 echo ""
