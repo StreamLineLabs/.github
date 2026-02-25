@@ -2,6 +2,25 @@
 
 Thank you for your interest in contributing! This guide applies to all repositories under the [StreamLine Labs](https://github.com/streamlinelabs) organization.
 
+## 🌟 First-Time Contributors
+
+New to open source? Welcome! Here's how to get started:
+
+1. **Join our community**: [Discord](https://discord.gg/streamlinelabs) · [GitHub Discussions](https://github.com/orgs/streamlinelabs/discussions)
+2. **Find a starter issue**: Look for [`good first issue`](https://github.com/search?q=org%3Astreamlinelabs+label%3A%22good+first+issue%22+state%3Aopen) labels
+3. **Ask questions**: Drop into `#contributors` on Discord — we're happy to help!
+
+### Good First Issues by Area
+
+| Area | Label | Typical Effort |
+|------|-------|---------------|
+| Documentation fixes | `good first issue` `docs` | 30 min – 2 hours |
+| Test coverage gaps | `good first issue` `testing` | 1 – 4 hours |
+| CLI improvements | `good first issue` `cli` | 2 – 8 hours |
+| SDK enhancements | `good first issue` `sdk` | 2 – 8 hours |
+| Bug fixes | `good first issue` `bug` | 2 – 16 hours |
+| New features | `help wanted` | 1 – 5 days |
+
 ## Getting Started
 
 1. Fork the repository
@@ -11,6 +30,26 @@ Thank you for your interest in contributing! This guide applies to all repositor
 5. Commit your changes (`git commit -m "Add my feature"`)
 6. Push to your fork (`git push origin feature/my-feature`)
 7. Open a Pull Request
+
+## 💬 Community Channels
+
+| Channel | Purpose |
+|---------|---------|
+| [Discord](https://discord.gg/streamlinelabs) | Real-time chat, help, contributor coordination |
+| [GitHub Discussions](https://github.com/orgs/streamlinelabs/discussions) | Feature proposals, design discussions, Q&A |
+| [Blog](https://streamlinelabs.dev/blog) | Release notes, tutorials, architecture deep-dives |
+| [@streamlinelabs](https://twitter.com/streamlinelabs) | Announcements, community highlights |
+
+### Discord Channel Guide
+
+| Channel | Description |
+|---------|-------------|
+| `#general` | Welcome, introductions, general discussion |
+| `#help` | Get help with Streamline setup and usage |
+| `#contributors` | Contributor coordination, PR reviews, pair programming |
+| `#showcase` | Share what you've built with Streamline |
+| `#releases` | Automated release notifications |
+| `#benchmarks` | Performance discussion, benchmark results |
 
 ## Development Guidelines
 
@@ -32,6 +71,7 @@ Thank you for your interest in contributing! This guide applies to all repositor
 | `streamline-python-sdk` | Python | `pip install -e .` | `pytest` |
 | `streamline-node-sdk` | TypeScript | `npm run build` | `npm test` |
 | `streamline-dotnet-sdk` | C# | `dotnet build` | `dotnet test` |
+| `streamline-wasm-sdk` | Rust/WASM | `wasm-pack build --target web` | `wasm-pack test --headless --chrome` |
 
 ## Development Time Estimates
 
