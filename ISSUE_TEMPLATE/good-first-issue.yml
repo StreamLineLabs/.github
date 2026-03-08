@@ -1,0 +1,70 @@
+name: 🌱 Good First Issue
+description: A well-scoped task for new contributors
+labels: ["good-first-issue", "help-wanted"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for considering contributing to Streamline! Good first issues are carefully scoped tasks designed to help you get familiar with the codebase.
+  
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: Brief description of what needs to be done
+      placeholder: "Add unit tests for the rate_limiter module"
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Context & Motivation
+      description: Why is this important?
+      placeholder: "The rate_limiter module has handlers but lacks tests for edge cases..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: files
+    attributes:
+      label: Files to Modify
+      description: Which files should be changed?
+      placeholder: |
+        - `src/server/rate_limiter.rs` — add tests
+        - `src/server/mod.rs` — no changes needed
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Step-by-Step Guide
+      description: Detailed instructions for completing this task
+      placeholder: |
+        1. Read the existing code in `src/server/rate_limiter.rs`
+        2. Add test cases for: empty bucket, refill logic, burst handling
+        3. Run `cargo test server::rate_limiter` to verify
+        4. Submit PR with your changes
+    validations:
+      required: true
+
+  - type: dropdown
+    id: difficulty
+    attributes:
+      label: Difficulty
+      options:
+        - "🟢 Easy (< 1 hour)"
+        - "🟡 Medium (1-4 hours)"
+        - "🟠 Challenging (4-8 hours)"
+    validations:
+      required: true
+
+  - type: textarea
+    id: resources
+    attributes:
+      label: Helpful Resources
+      description: Links to relevant docs, code, or examples
+      placeholder: |
+        - [CONTRIBUTING.md](../CONTRIBUTING.md)
+        - [Rate Limiter module](../../streamline/src/server/rate_limiter.rs)
