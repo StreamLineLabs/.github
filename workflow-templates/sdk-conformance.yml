@@ -1,0 +1,301 @@
+# Cross-SDK Conformance Test Suite
+#
+# Spins up a Streamline server container and runs conformance tests for each SDK.
+# Use this template in any SDK repo or run from a central CI repository.
+#
+# Usage:
+#   1. Copy to .github/workflows/conformance.yml in any SDK repo
+#   2. Or use as a scheduled workflow in the .github org repo
+#
+# The conformance test suite validates that each SDK correctly implements:
+#   - P01: Simple produce and consume
+#   - P02: Key-based partitioning
+#   - P03: Consumer groups
+#   - P04: Offset management
+#   - P05: Message headers
+#   - P06: Compression codecs
+#   - P07: Error handling
+#   - P08: Reconnection behavior
+#   - P09: Admin operations (topic CRUD)
+#   - P10: Query support
+
+name: Cross-SDK Conformance
+
+on:
+  workflow_dispatch:
+    inputs:
+      sdks:
+        description: 'Comma-separated SDKs to test (go,python,node,java,rust,dotnet,kotlin,swift or all)'
+        default: 'all'
+  schedule:
+    - cron: '0 6 * * 1'  # Weekly on Monday at 6 AM UTC
+
+env:
+  STREAMLINE_VERSION: '0.2.0'
+  STREAMLINE_HOST: 'localhost'
+  STREAMLINE_KAFKA_PORT: '9092'
+  STREAMLINE_HTTP_PORT: '9094'
+
+jobs:
+  start-server:
+    name: Start Streamline Server
+    runs-on: ubuntu-latest
+    outputs:
+      server-ready: ${{ steps.health.outputs.ready }}
+    services:
+      streamline:
+        image: ghcr.io/streamlinelabs/streamline:0.2.0
+        ports:
+          - 9092:9092
+          - 9094:9094
+        options: >-
+          --health-cmd "curl -f http://localhost:9094/health/live || exit 1"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+          --health-start-period 10s
+    steps:
+      - name: Verify server health
+        id: health
+        run: |
+          curl -sf http://localhost:9094/health/ready
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+  conformance-go:
+    name: Go SDK Conformance
+    needs: start-server
+    if: contains(github.event.inputs.sdks || 'all', 'go') || contains(github.event.inputs.sdks || 'all', 'all')
+    runs-on: ubuntu-latest
+    services:
+      streamline:
+        image: ghcr.io/streamlinelabs/streamline:0.2.0
+        ports:
+          - 9092:9092
+          - 9094:9094
+        options: >-
+          --health-cmd "curl -f http://localhost:9094/health/live || exit 1"
+          --health-interval 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: streamlinelabs/streamline-go-sdk
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+      - name: Run conformance tests
+        run: go test -v -tags=conformance -run TestConformance ./...
+        env:
+          STREAMLINE_BOOTSTRAP_SERVERS: localhost:9092
+
+  conformance-python:
+    name: Python SDK Conformance
+    needs: start-server
+    if: contains(github.event.inputs.sdks || 'all', 'python') || contains(github.event.inputs.sdks || 'all', 'all')
+    runs-on: ubuntu-latest
+    services:
+      streamline:
+        image: ghcr.io/streamlinelabs/streamline:0.2.0
+        ports:
+          - 9092:9092
+          - 9094:9094
+        options: >-
+          --health-cmd "curl -f http://localhost:9094/health/live || exit 1"
+          --health-interval 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: streamlinelabs/streamline-python-sdk
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install SDK
+        run: pip install -e ".[dev]"
+      - name: Run conformance tests
+        run: pytest tests/conformance/ -v --timeout=60
+        env:
+          STREAMLINE_BOOTSTRAP_SERVERS: localhost:9092
+
+  conformance-node:
+    name: Node.js SDK Conformance
+    needs: start-server
+    if: contains(github.event.inputs.sdks || 'all', 'node') || contains(github.event.inputs.sdks || 'all', 'all')
+    runs-on: ubuntu-latest
+    services:
+      streamline:
+        image: ghcr.io/streamlinelabs/streamline:0.2.0
+        ports:
+          - 9092:9092
+          - 9094:9094
+        options: >-
+          --health-cmd "curl -f http://localhost:9094/health/live || exit 1"
+          --health-interval 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: streamlinelabs/streamline-node-sdk
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm ci
+      - name: Run conformance tests
+        run: npx vitest run --reporter=verbose src/__tests__/conformance.test.ts
+        env:
+          STREAMLINE_BOOTSTRAP_SERVERS: localhost:9092
+
+  conformance-java:
+    name: Java SDK Conformance
+    needs: start-server
+    if: contains(github.event.inputs.sdks || 'all', 'java') || contains(github.event.inputs.sdks || 'all', 'all')
+    runs-on: ubuntu-latest
+    services:
+      streamline:
+        image: ghcr.io/streamlinelabs/streamline:0.2.0
+        ports:
+          - 9092:9092
+          - 9094:9094
+        options: >-
+          --health-cmd "curl -f http://localhost:9094/health/live || exit 1"
+          --health-interval 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: streamlinelabs/streamline-java-sdk
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+      - name: Run conformance tests
+        run: ./mvnw test -pl streamline-client -Dtest="**/conformance/*" -Dstreamline.bootstrap.servers=localhost:9092
+
+  conformance-rust:
+    name: Rust SDK Conformance
+    needs: start-server
+    if: contains(github.event.inputs.sdks || 'all', 'rust') || contains(github.event.inputs.sdks || 'all', 'all')
+    runs-on: ubuntu-latest
+    services:
+      streamline:
+        image: ghcr.io/streamlinelabs/streamline:0.2.0
+        ports:
+          - 9092:9092
+          - 9094:9094
+        options: >-
+          --health-cmd "curl -f http://localhost:9094/health/live || exit 1"
+          --health-interval 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: streamlinelabs/streamline-rust-sdk
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Run conformance tests
+        run: cargo test --test conformance -- --test-threads=1
+        env:
+          STREAMLINE_BOOTSTRAP_SERVERS: localhost:9092
+
+  conformance-dotnet:
+    name: .NET SDK Conformance
+    needs: start-server
+    if: contains(github.event.inputs.sdks || 'all', 'dotnet') || contains(github.event.inputs.sdks || 'all', 'all')
+    runs-on: ubuntu-latest
+    services:
+      streamline:
+        image: ghcr.io/streamlinelabs/streamline:0.2.0
+        ports:
+          - 9092:9092
+          - 9094:9094
+        options: >-
+          --health-cmd "curl -f http://localhost:9094/health/live || exit 1"
+          --health-interval 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: streamlinelabs/streamline-dotnet-sdk
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0'
+      - name: Run conformance tests
+        run: dotnet test tests/Streamline.Conformance/ --verbosity normal
+        env:
+          STREAMLINE_BOOTSTRAP_SERVERS: localhost:9092
+
+  conformance-kotlin:
+    name: Kotlin SDK Conformance
+    needs: start-server
+    if: contains(github.event.inputs.sdks || 'all', 'kotlin') || contains(github.event.inputs.sdks || 'all', 'all')
+    runs-on: ubuntu-latest
+    services:
+      streamline:
+        image: ghcr.io/streamlinelabs/streamline:0.2.0
+        ports:
+          - 9092:9092
+          - 9094:9094
+        options: >-
+          --health-cmd "curl -f http://localhost:9094/health/live || exit 1"
+          --health-interval 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: streamlinelabs/streamline-kotlin-sdk
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Run conformance tests
+        run: ./gradlew test --tests "*.conformance.*"
+        env:
+          STREAMLINE_BOOTSTRAP_SERVERS: localhost:9092
+
+  conformance-swift:
+    name: Swift SDK Conformance
+    needs: start-server
+    if: contains(github.event.inputs.sdks || 'all', 'swift') || contains(github.event.inputs.sdks || 'all', 'all')
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: streamlinelabs/streamline-swift-sdk
+      - uses: swift-actions/setup-swift@v2
+        with:
+          swift-version: '5.9'
+      - name: Start Streamline server
+        run: |
+          docker run -d --name streamline \
+            -p 9092:9092 -p 9094:9094 \
+            ghcr.io/streamlinelabs/streamline:0.2.0
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:9094/health/live && break || sleep 2
+          done
+      - name: Run conformance tests
+        run: swift test --filter ConformanceTests
+        env:
+          STREAMLINE_BOOTSTRAP_SERVERS: localhost:9092
+      - name: Cleanup
+        if: always()
+        run: docker rm -f streamline || true
+
+  summary:
+    name: Conformance Summary
+    needs: [conformance-go, conformance-python, conformance-node, conformance-java, conformance-rust, conformance-dotnet, conformance-kotlin, conformance-swift]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report results
+        run: |
+          echo "## Cross-SDK Conformance Results" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| SDK | Status |" >> $GITHUB_STEP_SUMMARY
+          echo "|-----|--------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Go | ${{ needs.conformance-go.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Python | ${{ needs.conformance-python.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Node.js | ${{ needs.conformance-node.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Java | ${{ needs.conformance-java.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Rust | ${{ needs.conformance-rust.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| .NET | ${{ needs.conformance-dotnet.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Kotlin | ${{ needs.conformance-kotlin.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Swift | ${{ needs.conformance-swift.result }} |" >> $GITHUB_STEP_SUMMARY
