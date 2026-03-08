@@ -47,3 +47,7 @@ for png in "$IMG_DIR"/*.png; do
     repo_name=$(basename "$png" .png)
     echo "  open https://github.com/$ORG/$repo_name/settings"
 done
+
+echo ""
+echo "Note: streamline-kotlin-sdk, streamline-swift-sdk, and streamline-desktop"
+echo "will need social preview images once they are published to GitHub."

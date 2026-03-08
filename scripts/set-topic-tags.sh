@@ -33,6 +33,10 @@ set_topics "streamline-rust-sdk" \
     streaming kafka rust tokio sdk event-streaming
 set_topics "streamline-dotnet-sdk" \
     streaming kafka dotnet csharp sdk event-streaming
+set_topics "streamline-kotlin-sdk" \
+    streaming kafka kotlin coroutines sdk event-streaming
+set_topics "streamline-swift-sdk" \
+    streaming kafka swift ios macos sdk event-streaming
 set_topics "streamline-wasm-sdk" \
     streaming kafka webassembly wasm sdk browser
 
@@ -55,6 +59,8 @@ set_topics "streamline-marketplace" \
     marketplace webassembly wasm streaming transforms
 set_topics "streamline-cloud" \
     cloud saas streaming kafka control-plane
+set_topics "streamline-desktop" \
+    desktop tauri streaming kafka cross-platform
 set_topics "homebrew-tap" \
     homebrew homebrew-tap streaming kafka package-manager
 
