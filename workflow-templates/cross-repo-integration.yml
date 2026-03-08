@@ -115,6 +115,20 @@ jobs:
             setup-with: '{"dotnet-version": "8.0.x"}'
             install-cmd: dotnet restore
             test-cmd: dotnet test --no-restore --verbosity normal
+          - name: Kotlin SDK
+            key: kotlin
+            repo: streamlinelabs/streamline-kotlin-sdk
+            setup-action: actions/setup-java@v4
+            setup-with: '{"java-version": "17", "distribution": "temurin"}'
+            install-cmd: ''
+            test-cmd: ./gradlew test
+          - name: Swift SDK
+            key: swift
+            repo: streamlinelabs/streamline-swift-sdk
+            setup-action: swift-actions/setup-swift@v2
+            setup-with: '{"swift-version": "5.9"}'
+            install-cmd: ''
+            test-cmd: swift test
 
     steps:
       - name: Checkout SDK
