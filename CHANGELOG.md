@@ -1,0 +1,1 @@
+- ci: update stale issue handling thresholds and comment triggers
