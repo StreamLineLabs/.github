@@ -1,2 +1,3 @@
 - ci: update stale issue handling thresholds and comment triggers
 - docs: revise contributing guidelines for SDK maintainers
+- docs: update security vulnerability reporting procedures
