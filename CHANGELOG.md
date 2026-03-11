@@ -1,3 +1,4 @@
 - ci: update stale issue handling thresholds and comment triggers
 - docs: revise contributing guidelines for SDK maintainers
 - docs: update security vulnerability reporting procedures
+- ci: add dependabot configuration template for org repos
