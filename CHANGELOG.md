@@ -3,3 +3,4 @@
 - docs: update security vulnerability reporting procedures
 - ci: add dependabot configuration template for org repos
 - chore: refine PR and issue template category labels
+- chore: scaffold apply-dependabot.sh automation script
