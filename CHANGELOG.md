@@ -5,3 +5,4 @@
 - chore: refine PR and issue template category labels
 - chore: scaffold apply-dependabot.sh automation script
 - ci: wire dependabot template into reusable workflow matrix
+- docs: clarify security disclosure and embargo policy
