@@ -7,3 +7,4 @@
 - ci: wire dependabot template into reusable workflow matrix
 - docs: clarify security disclosure and embargo policy
 - chore: restructure contributing guide sections
+- ci: finalize stale workflow trigger conditions
