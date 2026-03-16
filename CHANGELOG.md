@@ -9,3 +9,4 @@
 - chore: restructure contributing guide sections
 - ci: finalize stale workflow trigger conditions
 - ci: add workflow step for automated dependabot PR batch apply
+- docs: update security.md with advisory process and contacts
