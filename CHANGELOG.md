@@ -8,3 +8,4 @@
 - docs: clarify security disclosure and embargo policy
 - chore: restructure contributing guide sections
 - ci: finalize stale workflow trigger conditions
+- ci: add workflow step for automated dependabot PR batch apply
