@@ -10,3 +10,4 @@
 - ci: finalize stale workflow trigger conditions
 - ci: add workflow step for automated dependabot PR batch apply
 - docs: update security.md with advisory process and contacts
+- finalize contributing guide PR review expectations
