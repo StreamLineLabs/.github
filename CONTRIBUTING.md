@@ -71,7 +71,15 @@ New to open source? Welcome! Here's how to get started:
 | `streamline-python-sdk` | Python | `pip install -e .` | `pytest` |
 | `streamline-node-sdk` | TypeScript | `npm run build` | `npm test` |
 | `streamline-dotnet-sdk` | C# | `dotnet build` | `dotnet test` |
+| `streamline-kotlin-sdk` | Kotlin | `./gradlew build` | `./gradlew test` |
+| `streamline-swift-sdk` | Swift | `swift build` | `swift test` |
 | `streamline-wasm-sdk` | Rust/WASM | `wasm-pack build --target web` | `wasm-pack test --headless --chrome` |
+| `streamline-deploy` | YAML/Helm | `helm lint ./helm/streamline` | N/A |
+| `streamline-docs` | TypeScript | `npm run build` | N/A |
+| `streamline-cloud` | Rust | `cargo build` | `cargo test` |
+| `streamline-marketplace` | Rust | `cargo build` | `cargo test` |
+| `streamline-vscode` | TypeScript | `npm run compile` | `npm test` |
+| `streamline-desktop` | Rust/Tauri | `npm run tauri build` | `cargo test` |
 
 ## Development Time Estimates
 
