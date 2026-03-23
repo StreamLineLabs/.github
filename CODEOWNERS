@@ -1,2 +1,20 @@
-# Default owner for all repos
+# =============================================================================
+# StreamlineLabs Organization — CODEOWNERS
+# =============================================================================
+# Default owner for everything
 * @streamlinelabs/maintainers
+
+# Governance & CI/CD templates — require maintainer review
+/GOVERNANCE.md @streamlinelabs/maintainers
+/RELEASE_POLICY.md @streamlinelabs/maintainers
+/SECURITY.md @streamlinelabs/maintainers
+/RFC_PROCESS.md @streamlinelabs/maintainers
+/CODE_OF_CONDUCT.md @streamlinelabs/maintainers
+/workflow-templates/ @streamlinelabs/maintainers
+/scripts/ @streamlinelabs/maintainers
+/ISSUE_TEMPLATE/ @streamlinelabs/maintainers
+/PULL_REQUEST_TEMPLATE.md @streamlinelabs/maintainers
+
+# Dependabot and CI configuration
+/dependabot-template.yml @streamlinelabs/maintainers
+/parity.yml @streamlinelabs/maintainers
