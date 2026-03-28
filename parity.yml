@@ -1,0 +1,96 @@
+# SDK Feature Parity Manifest
+#
+# Source of truth for which features each Streamline SDK MUST or SHOULD support.
+# Read by .github/scripts/check-sdk-parity.sh (and the sdk-parity GitHub Action).
+#
+# Levels:
+#   required  — SDK must implement; build fails on regression
+#   should    — SDK is expected to implement; warning only
+#   na        — Not applicable for this SDK (e.g. WASM has no TCP)
+#
+# Add new features under `features:` and toggle per-SDK status.
+# Add a new SDK by adding a column entry under `sdks:` and a status under each feature.
+
+version: 1
+
+sdks:
+  go:        { language: Go,        repo: streamline-go-sdk,        marker_file: streamline-go-sdk/streamline.go }
+  python:    { language: Python,    repo: streamline-python-sdk,    marker_file: streamline-python-sdk/streamline/__init__.py }
+  node:      { language: Node.js,   repo: streamline-node-sdk,      marker_file: streamline-node-sdk/src/index.ts }
+  java:      { language: Java,      repo: streamline-java-sdk,      marker_file: streamline-java-sdk/pom.xml }
+  rust:      { language: Rust,      repo: streamline-rust-sdk,      marker_file: streamline-rust-sdk/Cargo.toml }
+  dotnet:    { language: .NET,      repo: streamline-dotnet-sdk,    marker_file: streamline-dotnet-sdk }
+  kotlin:    { language: Kotlin,    repo: streamline-kotlin-sdk,    marker_file: streamline-kotlin-sdk/build.gradle.kts }
+  swift:     { language: Swift,     repo: streamline-swift-sdk,     marker_file: streamline-swift-sdk/Package.swift }
+  wasm:      { language: WASM,      repo: streamline-wasm-sdk,      marker_file: streamline-wasm-sdk/Cargo.toml }
+
+features:
+  produce:
+    description: Synchronous & asynchronous produce
+    status: { go: required, python: required, node: required, java: required, rust: required, dotnet: required, kotlin: required, swift: required, wasm: required }
+  consume:
+    description: Streaming consume
+    status: { go: required, python: required, node: required, java: required, rust: required, dotnet: required, kotlin: required, swift: required, wasm: required }
+  poll:
+    description: Pull-based poll() API
+    status: { go: required, python: required, node: required, java: required, rust: required, dotnet: required, kotlin: required, swift: required, wasm: na }
+  consumer_groups:
+    description: Consumer-group join, rebalance, offset commit
+    status: { go: required, python: required, node: required, java: required, rust: required, dotnet: required, kotlin: required, swift: required, wasm: required }
+  transactions:
+    description: Begin / commit / abort transaction APIs
+    status: { go: required, python: required, node: required, java: required, rust: required, dotnet: required, kotlin: required, swift: required, wasm: required }
+  batch_operations:
+    description: send_batch / produce_batch
+    status: { go: required, python: required, node: required, java: required, rust: required, dotnet: required, kotlin: required, swift: required, wasm: required }
+  headers:
+    description: Per-message headers
+    status: { go: required, python: required, node: required, java: required, rust: required, dotnet: required, kotlin: required, swift: required, wasm: required }
+  client_metrics:
+    description: Atomic counters with snapshot()
+    status: { go: required, python: required, node: required, java: required, rust: required, dotnet: required, kotlin: required, swift: required, wasm: required }
+  circuit_breaker:
+    description: Built-in circuit breaker
+    status: { go: required, python: required, node: required, java: required, rust: required, dotnet: required, kotlin: required, swift: required, wasm: required }
+  retry_policy:
+    description: Configurable retry with backoff + jitter
+    status: { go: required, python: required, node: required, java: required, rust: required, dotnet: required, kotlin: required, swift: required, wasm: required }
+  telemetry_otel:
+    description: OpenTelemetry tracing integration
+    status: { go: required, python: required, node: required, java: required, rust: required, dotnet: required, kotlin: required, swift: required, wasm: should }
+  health_checks:
+    description: isHealthy()/health probe
+    status: { go: required, python: required, node: required, java: required, rust: required, dotnet: required, kotlin: required, swift: required, wasm: should }
+  schema_registry:
+    description: Schema-registry client
+    status: { go: required, python: required, node: required, java: required, rust: required, dotnet: required, kotlin: required, swift: required, wasm: required }
+  json_schema:
+    description: JSON Schema (de)serialization
+    status: { go: required, python: required, node: required, java: required, rust: required, dotnet: required, kotlin: required, swift: required, wasm: required }
+  avro:
+    description: Apache Avro (de)serialization
+    status: { go: required, python: required, node: required, java: required, rust: required, dotnet: should, kotlin: should, swift: should, wasm: should }
+  custom_serializers:
+    description: User-pluggable serializers
+    status: { go: required, python: required, node: required, java: required, rust: required, dotnet: required, kotlin: should, swift: should, wasm: should }
+  tls:
+    description: TLS/SSL transport
+    status: { go: required, python: required, node: required, java: required, rust: required, dotnet: required, kotlin: required, swift: required, wasm: required }
+  mtls:
+    description: Mutual TLS (client certs)
+    status: { go: required, python: required, node: required, java: required, rust: required, dotnet: required, kotlin: should, swift: required, wasm: na }
+  sasl:
+    description: SASL authentication
+    status: { go: required, python: required, node: required, java: required, rust: required, dotnet: required, kotlin: required, swift: required, wasm: required }
+  auto_reconnect:
+    description: Automatic reconnect with backoff
+    status: { go: required, python: required, node: required, java: required, rust: required, dotnet: required, kotlin: required, swift: required, wasm: required }
+  typed_errors:
+    description: Typed error hierarchy with codes + retryable flag + hints
+    status: { go: required, python: required, node: required, java: required, rust: required, dotnet: required, kotlin: required, swift: required, wasm: required }
+  w3c_trace_context:
+    description: W3C trace context propagation
+    status: { go: required, python: required, node: required, java: required, rust: required, dotnet: required, kotlin: required, swift: required, wasm: required }
+  conformance_tests:
+    description: Conformance suite enabled in CI
+    status: { go: required, python: required, node: required, java: required, rust: required, dotnet: required, kotlin: required, swift: required, wasm: required }

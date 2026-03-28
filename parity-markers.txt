@@ -1,0 +1,239 @@
+# SDK Parity Markers
+#
+# Each line: <feature>:<sdk>=<extended-grep-pattern>
+# The pattern is searched (recursively, case-sensitive, ERE) inside the SDK repo.
+# A non-zero match count ⇒ feature is implemented.
+# Lines starting with '#' are comments. Missing entries ⇒ "unknown" in the report.
+
+# --- Core ops ---------------------------------------------------------------
+produce:go=func .*Send|func .*SendMessage
+produce:python=async def send|class Producer
+produce:node=async send\(|produce\(
+produce:java=public.*send\(.*topic
+produce:rust=fn send|pub async fn send
+produce:dotnet=Task.*ProduceAsync|Task<.*Produce
+produce:kotlin=suspend fun produce|fun send\(
+produce:swift=func produce|func send
+produce:wasm=fn produce|pub fn produce
+
+consume:go=func .*Consumer.*Start|func .*Consumer.*Poll
+consume:python=async def __aiter__|class Consumer
+consume:node=AsyncIterable<Message>|asyncIterator
+consume:java=public.*poll\(.*Duration|public.*Consumer
+consume:rust=impl.*Consumer|fn consume
+consume:dotnet=IAsyncEnumerable|Consumer
+consume:kotlin=Flow<.*Message|class Consumer
+consume:swift=AsyncStream|class Consumer
+consume:wasm=fn consume|pub fn subscribe
+
+poll:go=func .*Poll\(
+poll:python=async def poll
+poll:node=async poll\(|poll\(timeoutMs
+poll:java=public.*poll\(.*Duration
+poll:rust=fn poll|pub async fn poll
+poll:dotnet=PollAsync|Poll\(
+poll:kotlin=suspend fun poll
+poll:swift=func poll
+
+consumer_groups:go=GroupID|group_id|consumer.group
+consumer_groups:python=group_id|GroupCoordinator
+consumer_groups:node=groupId|consumer.group
+consumer_groups:java=groupId|ConsumerGroup
+consumer_groups:rust=group_id|consumer_group
+consumer_groups:dotnet=GroupId|ConsumerGroup
+consumer_groups:kotlin=groupId|consumerGroup
+consumer_groups:swift=groupId|ConsumerGroup
+consumer_groups:wasm=group_id|consumer_group
+
+transactions:go=BeginTransaction|CommitTransaction
+transactions:python=begin_transaction|commit_transaction
+transactions:node=beginTransaction|commitTransaction
+transactions:java=beginTransaction|commitTransaction
+transactions:rust=begin_transaction|commit_transaction
+transactions:dotnet=BeginTransaction|CommitTransactionAsync
+transactions:kotlin=beginTransaction|commitTransaction
+transactions:swift=beginTransaction|commitTransaction
+transactions:wasm=begin_transaction|commit_transaction
+
+batch_operations:go=SendBatch|sendBatch
+batch_operations:python=send_batch|sendBatch
+batch_operations:node=produceBatch|sendBatch
+batch_operations:java=sendBatch|produceBatch
+batch_operations:rust=send_batch|produce_batch
+batch_operations:dotnet=ProduceBatchAsync|SendBatch
+batch_operations:kotlin=sendBatch|produceBatch
+batch_operations:swift=sendBatch|produceBatch
+batch_operations:wasm=send_batch|produce_batch
+
+headers:go=Headers|headers
+headers:python=headers
+headers:node=headers
+headers:java=Headers|headers
+headers:rust=headers
+headers:dotnet=Headers
+headers:kotlin=headers
+headers:swift=headers
+headers:wasm=headers
+
+# --- Reliability ------------------------------------------------------------
+client_metrics:go=ClientMetrics|Snapshot\(\)
+client_metrics:python=ClientMetrics|snapshot\(\)
+client_metrics:node=ClientMetrics|snapshot\(\)
+client_metrics:java=ClientMetrics|Snapshot
+client_metrics:rust=ClientMetrics|snapshot\(\)
+client_metrics:dotnet=ClientMetrics|Snapshot
+client_metrics:kotlin=ClientMetrics|snapshot\(\)
+client_metrics:swift=ClientMetrics|snapshot\(\)
+client_metrics:wasm=Telemetry|metrics
+
+circuit_breaker:go=CircuitBreaker|circuit_breaker
+circuit_breaker:python=CircuitBreaker|circuit_breaker
+circuit_breaker:node=CircuitBreaker|circuitBreaker
+circuit_breaker:java=CircuitBreaker
+circuit_breaker:rust=CircuitBreaker|circuit_breaker
+circuit_breaker:dotnet=CircuitBreaker
+circuit_breaker:kotlin=CircuitBreaker
+circuit_breaker:swift=CircuitBreaker
+circuit_breaker:wasm=CircuitBreaker|circuit_breaker
+
+retry_policy:go=RetryPolicy|retry_policy
+retry_policy:python=RetryPolicy|retry_policy
+retry_policy:node=RetryPolicy|retryPolicy
+retry_policy:java=RetryPolicy
+retry_policy:rust=RetryPolicy|retry_policy
+retry_policy:dotnet=RetryPolicy
+retry_policy:kotlin=RetryPolicy
+retry_policy:swift=RetryPolicy
+retry_policy:wasm=RetryPolicy|retry_policy
+
+telemetry_otel:go=otel|opentelemetry
+telemetry_otel:python=opentelemetry|otel
+telemetry_otel:node=@opentelemetry|otel
+telemetry_otel:java=opentelemetry|otel
+telemetry_otel:rust=opentelemetry|tracing
+telemetry_otel:dotnet=ActivitySource|System.Diagnostics
+telemetry_otel:kotlin=Telemetry|opentelemetry
+telemetry_otel:swift=Telemetry|opentelemetry
+telemetry_otel:wasm=DevTools|telemetry
+
+health_checks:go=Health|HealthCheck
+health_checks:python=health|is_healthy
+health_checks:node=health|isHealthy
+health_checks:java=isHealthy|HealthCheck
+health_checks:rust=is_healthy|health_check
+health_checks:dotnet=IsHealthy|HealthCheck
+health_checks:kotlin=isHealthy|healthCheck
+health_checks:swift=isHealthy|healthCheck
+
+# --- Schema ----------------------------------------------------------------
+schema_registry:go=SchemaRegistry|schema_registry
+schema_registry:python=SchemaRegistry|schema_registry
+schema_registry:node=SchemaRegistry|schemaRegistry
+schema_registry:java=SchemaRegistry
+schema_registry:rust=SchemaRegistry|schema_registry
+schema_registry:dotnet=SchemaRegistry
+schema_registry:kotlin=SchemaRegistry
+schema_registry:swift=SchemaRegistry
+schema_registry:wasm=SchemaRegistry|schema_registry
+
+json_schema:go=JsonSchema|json_schema|jsonschema
+json_schema:python=jsonschema|json_schema
+json_schema:node=JSONSchema|jsonSchema|json-schema
+json_schema:java=JsonSchema
+json_schema:rust=json_schema|JsonSchema
+json_schema:dotnet=JsonSchema
+json_schema:kotlin=JsonSchema
+json_schema:swift=JSONSchema|JsonSchema
+json_schema:wasm=json_schema|JsonSchema
+
+avro:go=avro|Avro
+avro:python=avro|fastavro
+avro:node=avsc|avro-js|@kafkajs/confluent-schema-registry
+avro:java=avro|Avro
+avro:rust=apache-avro|avro
+avro:dotnet=Avro
+avro:kotlin=avro|Avro
+avro:swift=Avro|avro
+avro:wasm=avro|Avro
+
+custom_serializers:go=Serializer interface|type Serializer
+custom_serializers:python=Serializer|class.*Serializer
+custom_serializers:node=Serializer|interface .*Serializer
+custom_serializers:java=Serializer
+custom_serializers:rust=Serializer|trait Serialize
+custom_serializers:dotnet=ISerializer|Serializer
+custom_serializers:kotlin=Serializer
+custom_serializers:swift=Serializer
+custom_serializers:wasm=Serializer
+
+# --- Security & connectivity -----------------------------------------------
+tls:go=tls|TLS
+tls:python=tls|ssl
+tls:node=tls|TLS
+tls:java=TLS|ssl
+tls:rust=tls|rustls
+tls:dotnet=Tls|SslStream
+tls:kotlin=tls|TLS
+tls:swift=tls|TLS
+tls:wasm=tls|wss
+
+mtls:go=ClientCert|client_cert|mtls
+mtls:python=client_cert|mtls|ssl_certfile
+mtls:node=clientCert|client_cert|mtls
+mtls:java=clientCert|mtls
+mtls:rust=client_cert|mtls
+mtls:dotnet=ClientCertificates|mTLS
+mtls:kotlin=clientCert|mtls
+mtls:swift=clientCert|mtls
+
+sasl:go=SASL|sasl
+sasl:python=sasl|SASL
+sasl:node=sasl|SASL
+sasl:java=SASL
+sasl:rust=sasl|SASL
+sasl:dotnet=Sasl|SASL
+sasl:kotlin=sasl|SASL
+sasl:swift=sasl|SASL
+sasl:wasm=sasl|SASL
+
+auto_reconnect:go=Reconnect|reconnect
+auto_reconnect:python=reconnect
+auto_reconnect:node=reconnect
+auto_reconnect:java=reconnect
+auto_reconnect:rust=reconnect
+auto_reconnect:dotnet=Reconnect
+auto_reconnect:kotlin=reconnect
+auto_reconnect:swift=reconnect
+auto_reconnect:wasm=reconnect
+
+# --- Errors ----------------------------------------------------------------
+typed_errors:go=type .*Error|var Err
+typed_errors:python=class .*Error|StreamlineError
+typed_errors:node=class .*Error|StreamlineError
+typed_errors:java=class .*Exception extends|StreamlineException
+typed_errors:rust=enum.*Error|StreamlineError
+typed_errors:dotnet=class .*Exception|StreamlineException
+typed_errors:kotlin=class .*Exception|sealed class.*Error
+typed_errors:swift=enum .*Error|StreamlineError
+typed_errors:wasm=enum.*Error|StreamlineError
+
+w3c_trace_context:go=traceparent|TraceContext
+w3c_trace_context:python=traceparent|trace_context
+w3c_trace_context:node=traceparent|traceContext
+w3c_trace_context:java=traceparent|TraceContext
+w3c_trace_context:rust=traceparent|trace_context
+w3c_trace_context:dotnet=traceparent|TraceContext
+w3c_trace_context:kotlin=traceparent|TraceContext
+w3c_trace_context:swift=traceparent|TraceContext
+w3c_trace_context:wasm=traceparent|trace_context
+
+# --- Quality ---------------------------------------------------------------
+conformance_tests:go=conformance
+conformance_tests:python=conformance
+conformance_tests:node=conformance
+conformance_tests:java=conformance
+conformance_tests:rust=conformance
+conformance_tests:dotnet=conformance|Conformance
+conformance_tests:kotlin=conformance
+conformance_tests:swift=conformance
+conformance_tests:wasm=conformance
