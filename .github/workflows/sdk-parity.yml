@@ -1,0 +1,94 @@
+name: SDK Parity
+
+# Verifies that all SDK repos satisfy the feature matrix declared in
+# .github/parity.yml. Run on push/PR to .github, weekly, and on demand.
+
+on:
+  push:
+    paths:
+      - 'parity.yml'
+      - 'parity-markers.txt'
+      - 'scripts/check-sdk-parity.sh'
+      - '.github/workflows/sdk-parity.yml'
+  pull_request:
+    paths:
+      - 'parity.yml'
+      - 'parity-markers.txt'
+      - 'scripts/check-sdk-parity.sh'
+  schedule:
+    - cron: '17 6 * * 1'  # Mondays 06:17 UTC
+  workflow_dispatch:
+    inputs:
+      strict:
+        description: Fail on `should`-level gaps too
+        required: false
+        default: 'false'
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  parity:
+    name: Check SDK Parity
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout .github
+        uses: actions/checkout@v4
+
+      - name: Stage workspace
+        run: |
+          set -euo pipefail
+          mkdir -p workspace
+          # Copy this repo into the expected workspace path (workspace/.github).
+          rsync -a --exclude=workspace ./ workspace/.github/
+
+      - name: Clone SDK repos
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          bash workspace/.github/scripts/clone-all.sh --dir "$PWD/workspace" --jobs 8
+
+      - name: Run parity check
+        id: parity
+        run: |
+          set +e
+          flags=""
+          if [ "${{ github.event.inputs.strict }}" = "true" ]; then
+            flags="--strict"
+          fi
+          bash workspace/.github/scripts/check-sdk-parity.sh $flags | tee parity-report.txt
+          echo "exit=$?" >> "$GITHUB_OUTPUT"
+          bash workspace/.github/scripts/check-sdk-parity.sh $flags --json > parity-report.json || true
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sdk-parity-report
+          path: |
+            parity-report.txt
+            parity-report.json
+
+      - name: Comment on PR
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const body = '### SDK Parity Report\n```\n' +
+              fs.readFileSync('parity-report.txt','utf8').slice(0, 60000) +
+              '\n```';
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.payload.pull_request.number,
+              body,
+            });
+
+      - name: Fail on regression
+        run: |
+          if [ "${{ steps.parity.outputs.exit }}" != "0" ]; then
+            echo "::error::Required SDK feature(s) missing. See parity-report.txt artifact."
+            exit 1
+          fi
