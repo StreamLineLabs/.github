@@ -13,6 +13,21 @@ on:
         required: false
         type: string
         default: 'stable'
+      msrv:
+        description: 'Minimum Supported Rust Version (skipped if empty)'
+        required: false
+        type: string
+        default: ''
+      run-audit:
+        description: 'Run cargo-audit for known CVEs'
+        required: false
+        type: boolean
+        default: true
+      run-deny:
+        description: 'Run cargo-deny (advisories, bans, licenses, sources)'
+        required: false
+        type: boolean
+        default: true
 
 jobs:
   check:
@@ -41,3 +56,42 @@ jobs:
           else
             cargo test
           fi
+
+  msrv:
+    name: MSRV (${{ inputs.msrv }})
+    if: inputs.msrv != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ inputs.msrv }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          prefix-key: msrv
+      - run: cargo check --all-targets
+
+  audit:
+    name: cargo-audit
+    if: inputs.run-audit
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      checks: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: rustsec/audit-check@v2.0.0
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+  deny:
+    name: cargo-deny
+    if: inputs.run-deny
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          # Run all checks; repos can override via their deny.toml.
+          command: check advisories bans licenses sources
+
