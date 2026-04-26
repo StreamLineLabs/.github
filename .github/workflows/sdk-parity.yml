@@ -34,7 +34,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout .github
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Stage workspace
         run: |
