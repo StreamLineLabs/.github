@@ -47,7 +47,8 @@ phase1() {
     # Check Rust SDK
     log "Checking Rust SDK..."
     if [ -f "$ORG_DIR/streamline/Cargo.toml" ]; then
-        local ver=$(grep '^version' "$ORG_DIR/streamline/Cargo.toml" | head -1 | sed 's/.*"\(.*\)"/\1/')
+        local ver
+        ver=$(grep '^version' "$ORG_DIR/streamline/Cargo.toml" | head -1 | sed 's/.*"\(.*\)"/\1/')
         ok "streamline crate version: $ver"
         grep -q 'description' "$ORG_DIR/streamline/Cargo.toml" && ok "description present" || { fail "missing description"; errors=$((errors+1)); }
         grep -q 'repository' "$ORG_DIR/streamline/Cargo.toml" && ok "repository present" || { fail "missing repository"; errors=$((errors+1)); }
@@ -59,7 +60,8 @@ phase1() {
     # Check Node SDK
     log "Checking Node.js SDK..."
     if [ -f "$ORG_DIR/streamline-node-sdk/package.json" ]; then
-        local nver=$(grep '"version"' "$ORG_DIR/streamline-node-sdk/package.json" | head -1 | sed 's/.*"\([0-9][^"]*\)".*/\1/')
+        local nver
+        nver=$(grep '"version"' "$ORG_DIR/streamline-node-sdk/package.json" | head -1 | sed 's/.*"\([0-9][^"]*\)".*/\1/')
         ok "npm package version: $nver"
     else
         fail "package.json not found"; errors=$((errors+1))
@@ -83,9 +85,10 @@ phase1() {
 
     # Check .NET SDK
     log "Checking .NET SDK..."
-    local csproj=$(find "$ORG_DIR/streamline-dotnet-sdk" -name '*.csproj' -path '*/Streamline.Client/*' 2>/dev/null | head -1)
+    local csproj
+    csproj=$(find "$ORG_DIR/streamline-dotnet-sdk" -name '*.csproj' -path '*/Streamline.Client/*' 2>/dev/null | head -1)
     if [ -n "$csproj" ]; then
-        ok "csproj found: $(basename $csproj)"
+        ok "csproj found: $(basename "$csproj")"
     else
         warn ".NET csproj not found at expected path"
     fi

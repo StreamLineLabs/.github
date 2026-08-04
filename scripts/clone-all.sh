@@ -28,6 +28,7 @@ REPOS=(
   streamline-kotlin-sdk
   streamline-swift-sdk
   streamline-wasm-sdk
+  streamline-browser-sdk
   streamline-operator
   terraform-provider-streamline
   streamline-deploy

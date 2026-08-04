@@ -92,7 +92,14 @@ extract_helm_version() {
 extract_homebrew_version() {
   local file="$1"
   [ -f "$file" ] || return 1
-  grep -m1 'version "' "$file" | sed -E 's/.*version "([^"]+)".*/\1/'
+  local versions
+  versions=$(grep -Eo 'releases/download/v[0-9]+\.[0-9]+\.[0-9]+' "$file" |
+    sed -E 's#releases/download/v##' | sort -u)
+  if [ "$(printf '%s\n' "$versions" | sed '/^$/d' | wc -l | tr -d ' ')" -ne 1 ]; then
+    printf 'MIXED:%s\n' "$(printf '%s\n' "$versions" | paste -sd, -)"
+    return
+  fi
+  printf '%s\n' "$versions"
 }
 
 extract_gradle_version() {
@@ -119,6 +126,7 @@ TARGETS=(
   "streamline|extract_cargo_version|streamline/Cargo.toml"
   "streamline-rust-sdk|extract_cargo_version|streamline-rust-sdk/Cargo.toml"
   "streamline-wasm-sdk|extract_cargo_version|streamline-wasm-sdk/Cargo.toml"
+  "streamline-browser-sdk|extract_npm_version|streamline-browser-sdk/package.json"
   "streamline-operator|extract_cargo_version|streamline-operator/Cargo.toml"
   "streamline-cloud|extract_cargo_version|streamline-cloud/control-plane/Cargo.toml"
   "streamline-marketplace|extract_cargo_version|streamline-marketplace/Cargo.toml"

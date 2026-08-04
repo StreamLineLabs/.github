@@ -1,0 +1,44 @@
+name: Organization Contracts
+
+on:
+  push:
+    paths:
+      - "scripts/**"
+      - ".github/workflows/org-contracts.yml"
+  pull_request:
+    paths:
+      - "scripts/**"
+      - ".github/workflows/org-contracts.yml"
+  schedule:
+    - cron: "41 7 * * 1"
+  repository_dispatch:
+    types: [contract-changed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Stage workspace
+        run: |
+          mkdir -p workspace
+          rsync -a --exclude=workspace ./ workspace/.github/
+
+      - name: Clone organization repositories
+        run: bash workspace/.github/scripts/clone-all.sh --dir "$PWD/workspace" --jobs 8
+
+      - name: Validate governance scripts
+        run: |
+          bash -n workspace/.github/scripts/*.sh
+          shellcheck --severity=warning workspace/.github/scripts/*.sh
+
+      - name: Check version lockstep
+        run: workspace/.github/scripts/check-version-lockstep.sh
+
+      - name: Check shared route contracts
+        run: python3 workspace/.github/scripts/check-cross-repo-contracts.py
