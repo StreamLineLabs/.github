@@ -15,19 +15,19 @@
 | **SDKs** | Java-centric | 9 languages native |
 | **Use Cases** | Production clusters | Dev → Prod, anywhere |
 
-## 🚀 Get Started in 10 Seconds
+## 🧪 Help Test Streamline
 
-```bash
-# Install
-brew install streamlinelabs/tap/streamline
+Tester interest collection is open for upcoming release candidates. Executable
+testing is currently blocked until signed artifacts, checksums, and immutable
+images are published.
 
-# Start with demo data
-streamline --playground
+- Read the [Tester Program](https://github.com/streamlinelabs/.github/blob/main/TESTING/README.md)
+- Review the current [release readiness manifest](https://github.com/streamlinelabs/.github/blob/main/TESTING/release-candidate.json)
+- Submit the **Tester Interest** form from the
+  [organization issue chooser](https://github.com/streamlinelabs/.github/issues/new/choose)
 
-# Produce & consume
-streamline-cli produce demo-events -m '{"event":"signup","user":"alice"}'
-streamline-cli consume demo-events --from-beginning
-```
+Do not install an unversioned `latest` build or begin test scenarios until the
+manifest is marked `ready`.
 
 ## 📦 Ecosystem
 

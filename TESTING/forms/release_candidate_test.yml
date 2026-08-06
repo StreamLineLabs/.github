@@ -1,0 +1,165 @@
+name: Release Candidate Test Report
+description: Report results from an assigned Streamline tester scenario
+title: "[Tester]: "
+labels: ["testing"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form only for the approved release candidate in
+        `TESTING/release-candidate.json`.
+
+        **Do not report security vulnerabilities or include secrets here.**
+        Follow `SECURITY.md` for private security reporting.
+
+        File one consolidated report when all assigned scenarios pass. File a
+        separate report for each distinct defect, listing all scenarios affected
+        by that behavior.
+
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Safety confirmation
+      options:
+        - label: I used a disposable environment with no production data.
+          required: true
+        - label: I removed credentials, tokens, certificates, private URLs, and personal data from this report.
+          required: true
+
+  - type: input
+    id: release_candidate
+    attributes:
+      label: Release candidate
+      description: Exact RC identifier from the tester manifest
+      placeholder: "0.3.0-rc.1"
+    validations:
+      required: true
+
+  - type: input
+    id: scenarios
+    attributes:
+      label: Scenario IDs
+      description: Comma-separated IDs from TESTING/SCENARIOS.md
+      placeholder: "CORE-001, CORE-002"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: track
+    attributes:
+      label: Tester track
+      options:
+        - Core CLI
+        - SDK
+        - Desktop
+        - Containers
+        - Kubernetes
+        - Terraform
+        - Upgrade
+        - Documentation
+        - Cloud specialists
+    validations:
+      required: true
+
+  - type: dropdown
+    id: outcome
+    attributes:
+      label: Overall outcome
+      options:
+        - Pass
+        - Fail
+        - Blocked before execution
+        - Partially completed
+    validations:
+      required: true
+
+  - type: dropdown
+    id: suggested_severity
+    attributes:
+      label: Suggested severity
+      description: Maintainers assign the final severity using TESTING/TRIAGE.md
+      options:
+        - S0 - Stop testing / data loss / unsafe release behavior
+        - S1 - Primary scenario blocked
+        - S2 - Important issue with workaround
+        - S3 - Minor usability or documentation issue
+        - No defect - successful test report
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, architecture, install method, runtime/SDK versions, Docker/Kubernetes/browser versions where relevant
+      placeholder: |
+        OS: Ubuntu 24.04
+        Architecture: x86_64
+        Install method: release tarball
+        Streamline: 0.3.0-rc.1
+    validations:
+      required: true
+
+  - type: textarea
+    id: results
+    attributes:
+      label: Scenario results
+      description: Record pass/fail/blocked for each assigned scenario and the first failing step
+      placeholder: |
+        CORE-001: Pass
+        CORE-002: Fail at step 6 - records missing after restart
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: Exact commands or actions needed to reproduce in a clean environment
+    validations:
+      required: false
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Sanitized evidence
+      description: Relevant logs, screenshots, or recordings after redaction
+      render: shell
+    validations:
+      required: false
+
+  - type: dropdown
+    id: regression
+    attributes:
+      label: Regression
+      options:
+        - Yes - worked in the previous supported release
+        - No - also fails in the previous supported release
+        - Unknown
+        - Not applicable
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: follow_up
+    attributes:
+      label: Follow-up
+      options:
+        - label: I can retest a named replacement build.
+          required: false
+        - label: Maintainers may contact me through my GitHub account for clarification.
+          required: false

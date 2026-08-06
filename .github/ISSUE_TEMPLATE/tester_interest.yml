@@ -1,0 +1,88 @@
+name: Tester Interest
+description: Volunteer for a future Streamline release-candidate test cohort
+title: "[Tester interest]: "
+labels: ["testing"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for volunteering. This form collects testing capabilities,
+        not private contact details. Submitting interest does not mean an
+        executable release candidate is ready.
+
+  - type: checkboxes
+    id: tracks
+    attributes:
+      label: Tracks you can test
+      options:
+        - label: Core CLI on macOS or Linux
+        - label: Official SDK in a language I use regularly
+        - label: Desktop application
+        - label: Docker
+        - label: Kubernetes, Helm, or operator
+        - label: Terraform provider
+        - label: Upgrade and rollback
+        - label: First-time documentation journey
+        - label: Approved cloud control-plane environment
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: platforms
+    attributes:
+      label: Environments available
+      options:
+        - label: macOS Apple Silicon
+        - label: macOS Intel
+        - label: Linux x86_64
+        - label: Linux ARM64
+        - label: Windows x86_64
+        - label: Docker Desktop or Docker Engine
+        - label: Disposable Kubernetes 1.27+ cluster
+    validations:
+      required: true
+
+  - type: textarea
+    id: sdk_experience
+    attributes:
+      label: Languages and SDK experience
+      description: List only technologies relevant to testing; do not include employer or customer information
+      placeholder: "Python 3.12, Go 1.24, Node.js 22"
+    validations:
+      required: false
+
+  - type: dropdown
+    id: streamline_experience
+    attributes:
+      label: Streamline experience
+      options:
+        - None - first-time user
+        - Evaluated locally
+        - Used for development or CI
+        - Used in a production-like environment
+    validations:
+      required: true
+
+  - type: dropdown
+    id: availability
+    attributes:
+      label: Time available during a test window
+      options:
+        - Less than 1 hour
+        - 1-3 hours
+        - 3-6 hours
+        - More than 6 hours
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: agreement
+    attributes:
+      label: Participation agreement
+      options:
+        - label: I will use disposable environments and synthetic test data.
+          required: true
+        - label: I understand that execution instructions are sent only after the tester manifest is marked ready.
+          required: true
+        - label: Maintainers may contact me through my GitHub account about a test cohort.
+          required: true

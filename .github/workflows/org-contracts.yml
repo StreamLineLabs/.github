@@ -4,10 +4,18 @@ on:
   push:
     paths:
       - "scripts/**"
+      - "TESTING/**"
+      - ".github/ISSUE_TEMPLATE/**"
+      - "ISSUE_TEMPLATE/**"
+      - "profile/README.md"
       - ".github/workflows/org-contracts.yml"
   pull_request:
     paths:
       - "scripts/**"
+      - "TESTING/**"
+      - ".github/ISSUE_TEMPLATE/**"
+      - "ISSUE_TEMPLATE/**"
+      - "profile/README.md"
       - ".github/workflows/org-contracts.yml"
   schedule:
     - cron: "41 7 * * 1"
@@ -42,3 +50,17 @@ jobs:
 
       - name: Check shared route contracts
         run: python3 workspace/.github/scripts/check-cross-repo-contracts.py
+
+      - name: Validate tester program
+        env:
+          GITHUB_TOKEN: ${{ secrets.TESTER_GITHUB_TOKEN || github.token }}
+        run: |
+          python3 workspace/.github/scripts/validate-tester-program.py --verify-github-owners
+          python3 workspace/.github/scripts/test-tester-validator.py
+
+      - uses: sigstore/cosign-installer@v3.8.2
+
+      - uses: slsa-framework/slsa-verifier/actions/installer@v2.7.0
+
+      - name: Verify published tester artifacts
+        run: python3 workspace/.github/scripts/verify-tester-artifacts.py

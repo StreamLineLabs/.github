@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "program_status": "blocked",
+  "channel": "pre-recruitment",
+  "release_candidate": null,
+  "commit_sha": null,
+  "test_window": {
+    "starts_at": null,
+    "ends_at": null
+  },
+  "triage": {
+    "primary_owner": null,
+    "backup_owner": null,
+    "initial_response_hours": null
+  },
+  "supported_tracks": [],
+  "supported_sdks": [],
+  "smoke_checks": {
+    "status": "blocked",
+    "release_candidate": null,
+    "commit_sha": null,
+    "completed_at": null,
+    "evidence_url": null
+  },
+  "known_issues_url": null,
+  "artifacts": {
+    "core_image": {
+      "reference": "ghcr.io/streamlinelabs/streamline:0.3.0",
+      "digest": null,
+      "signature_identity": null,
+      "oidc_issuer": "https://token.actions.githubusercontent.com",
+      "provenance_url": null,
+      "status": "unpublished"
+    },
+    "core_archives": {
+      "status": "unpublished",
+      "items": []
+    },
+    "desktop_installers": {
+      "status": "unpublished",
+      "items": []
+    },
+    "terraform_provider": {
+      "reference": "registry.terraform.io/streamlinelabs/streamline",
+      "version": null,
+      "checksum_manifest_url": null,
+      "checksum_manifest_sha256": null,
+      "signature_url": null,
+      "certificate_url": null,
+      "provenance_url": null,
+      "signature_identity": null,
+      "oidc_issuer": "https://token.actions.githubusercontent.com",
+      "status": "unpublished"
+    },
+    "sdk_packages": {
+      "status": "unpublished",
+      "items": []
+    },
+    "kubernetes_bundle": {
+      "status": "unpublished",
+      "helm_chart": null,
+      "operator_image": null
+    },
+    "documentation": {
+      "status": "unpublished",
+      "url": null,
+      "source_url": null,
+      "commit_sha": null
+    },
+    "upgrade": {
+      "status": "unpublished",
+      "previous_version": null,
+      "instructions_url": null,
+      "rollback_supported": null
+    },
+    "cloud_environment": {
+      "status": "unpublished",
+      "environment_reference": null,
+      "instructions_url": null
+    }
+  },
+  "known_blockers": [
+    "Core v0.3.0 image and platform archives are not publicly available.",
+    "Desktop installers are not published or signed.",
+    "The Terraform provider is not published in the Terraform Registry.",
+    "Live integration environments and release credentials require human setup.",
+    "SDK parity has unresolved required-feature gaps."
+  ]
+}

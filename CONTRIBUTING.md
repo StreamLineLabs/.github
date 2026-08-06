@@ -102,6 +102,9 @@ New to open source? Welcome! Here's how to get started:
 ## Reporting Issues
 
 - Use the **Bug Report** or **Feature Request** issue templates
+- Assigned release-candidate testers should follow the
+  [Tester Program](TESTING/README.md) and use the **Release Candidate Test
+  Report** form
 - Search existing issues before creating a new one
 - Include reproduction steps for bugs
 

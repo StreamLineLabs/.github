@@ -36,6 +36,14 @@ See [ROADMAP.md](./ROADMAP.md) for current module stability tiers.
 - **Previous minor**: Security patches only
 - **Older releases**: Community support via GitHub Discussions
 
+## Release-Candidate Testing
+
+Pre-releases intended for external testing follow the
+[Tester Program](TESTING/README.md). Maintainers must not open an execution
+window until its release manifest is `ready`, immutable artifacts and checksums
+are published, and triage ownership is assigned. Release decisions use the
+severity and exit criteria in [TESTING/TRIAGE.md](TESTING/TRIAGE.md).
+
 ## SDK Versioning
 
 SDKs follow the same semantic versioning. SDK major versions are aligned with server compatibility:

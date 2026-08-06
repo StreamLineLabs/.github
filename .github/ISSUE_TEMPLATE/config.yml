@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Streamline Discussions
+    url: https://github.com/orgs/streamlinelabs/discussions
+    about: Ask questions or discuss ideas before filing an issue.
+  - name: Private security report
+    url: https://github.com/streamlinelabs/.github/security/policy
+    about: Report vulnerabilities privately. Do not use public tester forms.
