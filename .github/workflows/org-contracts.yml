@@ -38,7 +38,13 @@ jobs:
           rsync -a --exclude=workspace ./ workspace/.github/
 
       - name: Clone organization repositories
-        run: bash workspace/.github/scripts/clone-all.sh --dir "$PWD/workspace" --jobs 8
+        env:
+          CLONE_TOKEN: ${{ secrets.ORG_REPO_TOKEN || github.token }}
+        run: |
+          git config --global \
+            url."https://x-access-token:${CLONE_TOKEN}@github.com/".insteadOf \
+            "https://github.com/"
+          bash workspace/.github/scripts/clone-all.sh --dir "$PWD/workspace" --jobs 8
 
       - name: Validate governance scripts
         run: |

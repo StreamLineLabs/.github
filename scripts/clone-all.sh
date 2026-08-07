@@ -125,6 +125,7 @@ echo ""
 # Track failures via a temp file (mapfile/wait approach is harder cross-platform).
 FAIL_FILE="$(mktemp)"
 trap 'rm -f "$FAIL_FILE"' EXIT
+export FAIL_FILE
 
 printf "%s\n" "${REPOS[@]}" \
   | xargs -P "$JOBS" -I{} bash -c 'clone_or_update "$@" || echo "{}" >> "$FAIL_FILE"' _ {}
