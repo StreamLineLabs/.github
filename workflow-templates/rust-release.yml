@@ -16,16 +16,22 @@ on:
       CARGO_REGISTRY_TOKEN:
         required: false
 
+permissions:
+  contents: read
+
 jobs:
   release:
     name: Create Release
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
 
       - name: Verify version tag
         run: |
+          set -euo pipefail
           TAG=${GITHUB_REF#refs/tags/v}
           CARGO_VERSION=$(grep '^version' Cargo.toml | head -1 | sed 's/.*"\(.*\)".*/\1/')
           if [ "$TAG" != "$CARGO_VERSION" ]; then
@@ -33,9 +39,21 @@ jobs:
             exit 1
           fi
 
+      - name: Check for a crates.io token
+        id: crates
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -n "${CARGO_REGISTRY_TOKEN:-}" ]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Publish to crates.io
-        if: secrets.CARGO_REGISTRY_TOKEN != ''
-        run: cargo publish --token ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        if: steps.crates.outputs.publish == 'true'
+        run: cargo publish
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
 

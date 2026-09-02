@@ -4,7 +4,10 @@ on:
   workflow_call:
     inputs:
       languages:
-        description: 'Comma-separated list of languages to analyze (e.g., go, javascript, python, java)'
+        description: >-
+          JSON array of languages to analyze, e.g. '["go","javascript"]'.
+          The value is parsed with fromJson, so a comma-separated string
+          will not work.
         required: true
         type: string
 

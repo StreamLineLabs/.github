@@ -42,7 +42,7 @@ Streamline aims to be the **simplest, fastest way to add real-time streaming to 
 
 ---
 
-## Future — v0.4.0+
+## Future — v0.5.0+
 
 *Strategic direction for late 2026 and beyond*
 

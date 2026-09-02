@@ -29,13 +29,18 @@ on:
         type: boolean
         default: true
 
+permissions:
+  contents: read
+
 jobs:
   check:
     name: Check & Test
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@master
+      - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: ${{ inputs.rust-version }}
           components: rustfmt, clippy
@@ -43,16 +48,22 @@ jobs:
       - name: Format
         run: cargo fmt --all -- --check
       - name: Clippy
+        env:
+          CARGO_FEATURES: ${{ inputs.features }}
         run: |
-          if [ -n "${{ inputs.features }}" ]; then
-            cargo clippy --all-targets --features "${{ inputs.features }}" -- -D warnings
+          set -euo pipefail
+          if [ -n "$CARGO_FEATURES" ]; then
+            cargo clippy --all-targets --features "$CARGO_FEATURES" -- -D warnings
           else
             cargo clippy --all-targets -- -D warnings
           fi
       - name: Test
+        env:
+          CARGO_FEATURES: ${{ inputs.features }}
         run: |
-          if [ -n "${{ inputs.features }}" ]; then
-            cargo test --features "${{ inputs.features }}"
+          set -euo pipefail
+          if [ -n "$CARGO_FEATURES" ]; then
+            cargo test --features "$CARGO_FEATURES"
           else
             cargo test
           fi
@@ -61,9 +72,11 @@ jobs:
     name: MSRV (${{ inputs.msrv }})
     if: inputs.msrv != ''
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@master
+      - uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: ${{ inputs.msrv }}
       - uses: Swatinem/rust-cache@v2
@@ -76,6 +89,7 @@ jobs:
     if: inputs.run-audit
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       issues: write
       checks: write
     steps:
@@ -88,6 +102,8 @@ jobs:
     name: cargo-deny
     if: inputs.run-deny
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
       - uses: EmbarkStudios/cargo-deny-action@v2

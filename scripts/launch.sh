@@ -14,11 +14,12 @@
 #   ./launch.sh --all           # Run all phases
 #   ./launch.sh --all --dry-run # Verify everything without publishing
 #
-# Prerequisites: gh CLI authenticated, npm/cargo/twine/dotnet installed
+# Prerequisites: gh CLI authenticated; npm/cargo/twine/dotnet plus
+# python3/cosign/slsa-verifier installed.
 
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ORG_DIR="$(cd "$SCRIPT_DIR/../../.." && pwd)"
+ORG_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 ORG="streamlinelabs"
 DRY_RUN=false
 PHASE=""
@@ -101,12 +102,16 @@ phase1() {
         fail "go.mod not found"; errors=$((errors+1))
     fi
 
-    # Check install script
-    log "Checking install script..."
-    if [ -f "$ORG_DIR/streamline-deploy/scripts/install.sh" ]; then
-        ok "install.sh present ($(wc -c < "$ORG_DIR/streamline-deploy/scripts/install.sh" | tr -d ' ') bytes)"
+    # Check the installer itself and the signed assets it will expose. A
+    # placeholder install.sh that exits immediately is a blocker, not evidence
+    # of readiness, and a populated manifest is not trusted until the artifacts
+    # have actually been downloaded and verified.
+    log "Checking public installers and published assets..."
+    if python3 "$SCRIPT_DIR/verify-tester-artifacts.py" --require-installers; then
+        ok "public installers and published assets verified"
     else
-        fail "install.sh not found"; errors=$((errors+1))
+        fail "public installers are disabled, unpublished, or unverified"
+        errors=$((errors+1))
     fi
 
     # Check CI workflows
@@ -212,11 +217,15 @@ main() {
 
     case "$PHASE" in
         1) phase1 ;;
-        2) phase2 ;;
+        2)
+            phase1
+            echo ""
+            phase2
+            ;;
         3) phase3 ;;
         4) phase4 ;;
         all)
-            phase1 || true
+            phase1
             echo ""
             phase2
             echo ""

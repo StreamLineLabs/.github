@@ -46,8 +46,28 @@ severity and exit criteria in [TESTING/TRIAGE.md](TESTING/TRIAGE.md).
 
 ## SDK Versioning
 
-SDKs follow the same semantic versioning. SDK major versions are aligned with server compatibility:
-- SDK 0.2.x is compatible with server 0.2.x
-- SDK minor bumps may add features without requiring server upgrades
+SDKs follow the same semantic versioning and are released in lockstep with the
+server: `scripts/check-version-lockstep.sh` requires every repository to declare
+the same version as `streamline/Cargo.toml` at release time.
 
-*Last updated: 2026-02-20*
+- While the project is pre-1.0, an SDK `0.Y.z` is compatible with server `0.Y.z`;
+  the minor component carries the compatibility contract.
+- After 1.0, SDK `X.y.z` is compatible with server `X.*`.
+- Patch releases within the same minor stay wire-compatible, so a patch upgrade
+  on one side does not force an upgrade on the other.
+
+This section deliberately states the rule instead of naming a specific release,
+so it cannot silently describe an obsolete version. The versions actually
+supported at any moment are the ones published in each repository's
+`CHANGELOG.md`.
+
+## Release Artifact Integrity
+
+Signing, provenance, and SBOM coverage is per artifact and is **not** uniformly
+enforced by organization CI. Do not describe a release as signed or attested
+without checking it. [`SECURITY-VERIFY.md`](./SECURITY-VERIFY.md) records the
+current per-repository status and the verification commands;
+[`SUPPLY-CHAIN-PREREQS.md`](./SUPPLY-CHAIN-PREREQS.md) records the organization
+settings those guarantees depend on.
+
+*Last updated: 2026-09-02*

@@ -5,18 +5,20 @@ on:
     paths:
       - "scripts/**"
       - "TESTING/**"
+      - "workflow-templates/**"
       - ".github/ISSUE_TEMPLATE/**"
       - "ISSUE_TEMPLATE/**"
       - "profile/README.md"
-      - ".github/workflows/org-contracts.yml"
+      - ".github/workflows/**"
   pull_request:
     paths:
       - "scripts/**"
       - "TESTING/**"
+      - "workflow-templates/**"
       - ".github/ISSUE_TEMPLATE/**"
       - "ISSUE_TEMPLATE/**"
       - "profile/README.md"
-      - ".github/workflows/org-contracts.yml"
+      - ".github/workflows/**"
   schedule:
     - cron: "41 7 * * 1"
   repository_dispatch:
@@ -26,14 +28,23 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: org-contracts-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   contracts:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Stage workspace
         run: |
+          set -euo pipefail
           mkdir -p workspace
           rsync -a --exclude=workspace ./ workspace/.github/
 
@@ -58,8 +69,21 @@ jobs:
 
       - name: Validate governance scripts
         run: |
+          set -euo pipefail
           bash -n workspace/.github/scripts/*.sh
           shellcheck --severity=warning workspace/.github/scripts/*.sh
+
+      - name: Check workflow hygiene
+        run: |
+          set -euo pipefail
+          python3 workspace/.github/scripts/check-workflow-hygiene.py --self-test
+          python3 workspace/.github/scripts/check-workflow-hygiene.py
+
+      - name: Execute embedded workflow guards
+        # Runs the guard shell/Python that is embedded in the workflow
+        # templates against fixtures, so a guard that would fail open on a real
+        # runner is caught here instead of in a release.
+        run: python3 workspace/.github/scripts/test-workflow-guards.py
 
       - name: Check version lockstep
         run: |
@@ -100,6 +124,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.TESTER_GITHUB_TOKEN || github.token }}
         run: |
+          set -euo pipefail
           python3 workspace/.github/scripts/validate-tester-program.py --verify-github-owners
           python3 workspace/.github/scripts/test-tester-validator.py
 

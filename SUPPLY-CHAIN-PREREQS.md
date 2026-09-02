@@ -1,9 +1,14 @@
 # Required Org-Level Settings for Supply-Chain Hardening
 
-The cosign keyless signing and SLSA L3 provenance workflows added in
-`docker-publish.yml`, `streamline-marketplace/release.yml`, and
-`streamline/release.yml` rely on a few GitHub org-level settings that the
-workflow YAML alone cannot enforce. Verify each before merging the related PRs.
+The cosign keyless signing and provenance workflows in `docker-publish.yml`,
+`streamline-marketplace/release.yml`, and `streamline/release.yml` rely on GitHub
+org-level settings that workflow YAML alone cannot enforce. Verify each before
+merging the related PRs.
+
+Until every item below is confirmed by an administrator, the organization must
+not advertise a specific SLSA level for its releases; see
+[`SECURITY-VERIFY.md`](./SECURITY-VERIFY.md) for the wording that is currently
+supportable.
 
 ## 1. OIDC token issuance (id-token: write)
 
@@ -44,12 +49,22 @@ gh api orgs/StreamlineLabs/actions/permissions/selected-actions
 | `sigstore/cosign-installer@v3` | all release workflows |
 | `EmbarkStudios/cargo-deny-action@v2` | rust-ci, streamline ci |
 | `rustsec/audit-check@v2.0.0` | rust-ci, streamline ci |
-| `actions/attest-build-provenance@v1` / `@v2` | release workflows |
+| `actions/attest-build-provenance@v2` | release workflows |
 | `actions/attest-sbom@v2` | streamline release |
 | `anchore/sbom-action@v0` | docker-publish |
 | `slsa-framework/slsa-github-generator/.github/workflows/*@v2.0.0` | reusable SLSA workflows |
 | `peter-evans/create-pull-request@v6` | weekly-changelog |
-| `aquasecurity/trivy-action@master` | docker-publish |
+| `aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25` (`v0.36.0`) | docker-publish |
+| `hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd` (`v3.1.2`) | org-contracts Terraform fixture |
+
+> **Mutable references are not acceptable in release workflows.** Any consuming
+> workflow that still uses a branch reference such as
+> `aquasecurity/trivy-action@master` or `dtolnay/rust-toolchain@master` must be
+> moved to a released tag or a commit SHA before it is treated as part of the
+> supply-chain chain of custody; a branch can change under a signed release.
+> The approved Trivy pin above resolves the signed `v0.36.0` release to its
+> commit. `scripts/check-workflow-hygiene.py` enforces this for the workflows
+> and templates stored in this repository.
 
 If the allow-list is restrictive, add these patterns:
 
@@ -63,7 +78,8 @@ gh api -X PUT orgs/StreamlineLabs/actions/permissions/selected-actions \
   -f 'patterns_allowed[]=rustsec/audit-check@*' \
   -f 'patterns_allowed[]=anchore/sbom-action@*' \
   -f 'patterns_allowed[]=peter-evans/create-pull-request@*' \
-  -f 'patterns_allowed[]=aquasecurity/trivy-action@*'
+  -f 'patterns_allowed[]=aquasecurity/trivy-action@*' \
+  -f 'patterns_allowed[]=hashicorp/setup-terraform@*'
 ```
 
 ## 3. Reusable workflow access
@@ -78,8 +94,9 @@ outside the org.
 
 ## 4. Branch protection on main
 
-**Why**: To get the SLSA L3 "non-falsifiability" guarantee, only protected
-branches/tags should be allowed to publish releases.
+**Why**: The SLSA "non-falsifiability" guarantee requires that only protected
+branches/tags may publish releases. Without this, provenance still exists but the
+level claimed in release notes is not justified.
 
 **Required**:
 - `main` requires PR + status checks (cargo-audit, cargo-deny, version-lockstep,

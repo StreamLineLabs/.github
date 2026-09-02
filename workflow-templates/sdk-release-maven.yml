@@ -12,6 +12,9 @@ on:
       MAVEN_GPG_PASSPHRASE:
         required: true
 
+permissions:
+  contents: read
+
 jobs:
   publish:
     name: Publish to Maven Central
