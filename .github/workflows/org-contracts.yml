@@ -39,12 +39,22 @@ jobs:
 
       - name: Clone organization repositories
         env:
-          CLONE_TOKEN: ${{ secrets.ORG_REPO_TOKEN || github.token }}
+          # No `|| github.token` fallback: the repository-scoped GITHUB_TOKEN
+          # cannot read other repositories in the organization, so falling back
+          # to it would disguise an anonymous clone as an authenticated one.
+          # `--auth auto` authenticates when a real org-scoped token is
+          # configured and otherwise clones publicly, which is honest about
+          # what it can reach.
+          ORG_REPO_TOKEN: ${{ secrets.ORG_REPO_TOKEN }}
         run: |
-          git config --global \
-            url."https://x-access-token:${CLONE_TOKEN}@github.com/".insteadOf \
-            "https://github.com/"
-          bash workspace/.github/scripts/clone-all.sh --dir "$PWD/workspace" --jobs 8
+          set -euo pipefail
+          # clone-all.sh installs the credential through process-scoped
+          # GIT_CONFIG_COUNT/KEY_n/VALUE_n variables, so the token never
+          # reaches the runner's ~/.gitconfig and cannot leak into later steps.
+          bash workspace/.github/scripts/clone-all.sh \
+            --dir "$PWD/workspace" \
+            --auth auto \
+            --jobs 8
 
       - name: Validate governance scripts
         run: |
@@ -52,10 +62,39 @@ jobs:
           shellcheck --severity=warning workspace/.github/scripts/*.sh
 
       - name: Check version lockstep
-        run: workspace/.github/scripts/check-version-lockstep.sh
+        run: |
+          set -euo pipefail
+          workspace/.github/scripts/check-version-lockstep.sh --self-test
+          workspace/.github/scripts/sync-version.sh --test
+          expected="$(
+            awk -F'"' '
+              /^\[package\]/ { in_package = 1; next }
+              /^\[/ { in_package = 0 }
+              in_package && /^version[[:space:]]*=/ { print $2; exit }
+            ' workspace/streamline/Cargo.toml
+          )"
+          test -n "$expected"
+          workspace/.github/scripts/sync-version.sh "$expected" --dry-run
+          workspace/.github/scripts/check-version-lockstep.sh --expect "$expected"
 
       - name: Check shared route contracts
-        run: python3 workspace/.github/scripts/check-cross-repo-contracts.py
+        run: |
+          set -euo pipefail
+          python3 workspace/.github/scripts/check-cross-repo-contracts.py --self-test
+          python3 workspace/.github/scripts/check-cross-repo-contracts.py
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.88.0"
+
+      - name: Execute real operator fixture validation
+        run: |
+          set -euo pipefail
+          cargo run --locked \
+            --manifest-path workspace/streamline-operator/Cargo.toml \
+            --bin validate-cloud-fixture \
+            -- \
+            workspace/streamline-cloud/control-plane/tests/fixtures/operator-contract-crs.json
 
       - name: Validate tester program
         env:

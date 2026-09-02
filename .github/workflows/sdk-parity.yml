@@ -22,19 +22,33 @@ on:
       strict:
         description: Fail on `should`-level gaps too
         required: false
-        default: 'false'
+        type: boolean
+        default: false
+      sdk:
+        description: Limit the run to one SDK (blank = every SDK in parity.yml)
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: read
-  pull-requests: write
+
+concurrency:
+  group: sdk-parity-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   parity:
     name: Check SDK Parity
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
       - name: Checkout .github
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Stage workspace
         run: |
@@ -43,23 +57,96 @@ jobs:
           # Copy this repo into the expected workspace path (workspace/.github).
           rsync -a --exclude=workspace ./ workspace/.github/
 
+      - name: Resolve the repositories this parity run needs
+        id: repos
+        env:
+          # Never interpolate event input directly into the shell.
+          ONLY_SDK: ${{ inputs.sdk }}
+        run: |
+          set -euo pipefail
+          # parity.yml is the single source of truth for which repositories a
+          # parity run reads. Deriving the list here keeps the clone step from
+          # pulling in the ~12 organization repositories this job never opens.
+          if [ -n "${ONLY_SDK:-}" ]; then
+            repos="$(bash workspace/.github/scripts/check-sdk-parity.sh \
+              --sdk "$ONLY_SDK" --list-repos)"
+          else
+            repos="$(bash workspace/.github/scripts/check-sdk-parity.sh --list-repos)"
+          fi
+          if [ -z "$repos" ]; then
+            echo "::error::parity.yml declared no SDK repositories to check."
+            exit 1
+          fi
+          echo "Repositories required for this parity run:"
+          printf '  %s\n' "$repos"
+          echo "list=$(printf '%s' "$repos" | tr '\n' ',' | sed 's/,$//')" \
+            >> "$GITHUB_OUTPUT"
+
       - name: Clone SDK repos
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NEEDED_REPOS: ${{ steps.repos.outputs.list }}
         run: |
-          bash workspace/.github/scripts/clone-all.sh --dir "$PWD/workspace" --jobs 8
+          set -euo pipefail
+          # No credentials are supplied on purpose.
+          #
+          # $GH_TOKEN is read by the `gh` CLI, never by `git clone`, so passing
+          # the repository-scoped GITHUB_TOKEN here would have authenticated
+          # nothing while looking like it did. The SDK repositories checked by
+          # the parity matrix are public, so an anonymous clone is both correct
+          # and the least privilege that works.
+          #
+          # If a private repository is ever added to parity.yml this step will
+          # fail loudly on that clone. The fix is an org-scoped ORG_REPO_TOKEN
+          # plus `--auth token` (see scripts/clone-all.sh), not a silent
+          # fallback to a token that cannot read the repository.
+          bash workspace/.github/scripts/clone-all.sh \
+            --dir "$PWD/workspace" \
+            --repos "$NEEDED_REPOS" \
+            --auth public \
+            --jobs 8
 
       - name: Run parity check
         id: parity
+        env:
+          # Never interpolate event input directly into the shell.
+          STRICT: ${{ inputs.strict }}
+          ONLY_SDK: ${{ inputs.sdk }}
         run: |
+          # pipefail is required: without it $? reports tee's status and a
+          # missing required feature would silently pass this gate.
+          set -uo pipefail
+
+          # A function keeps the optional flags out of an unquoted expansion.
+          run_parity() {
+            local flags=()
+            if [ "${STRICT:-false}" = "true" ]; then
+              flags+=(--strict)
+            fi
+            if [ -n "${ONLY_SDK:-}" ]; then
+              flags+=(--sdk "$ONLY_SDK")
+            fi
+            bash workspace/.github/scripts/check-sdk-parity.sh "${flags[@]+"${flags[@]}"}" "$@"
+          }
+
+          # A non-zero parity exit is a reportable result, not a step crash, so
+          # the report artifacts still upload. It is enforced by the last step.
           set +e
-          flags=""
-          if [ "${{ github.event.inputs.strict }}" = "true" ]; then
-            flags="--strict"
+          run_parity | tee parity-report.txt
+          status=$?
+          run_parity --json > parity-report.json
+          json_status=$?
+          set -e
+
+          echo "exit=$status" >> "$GITHUB_OUTPUT"
+
+          # The JSON report is a machine-readable artifact. Publishing a
+          # truncated or unparseable file as if it were valid is worse than
+          # failing here, so this check is deliberately not deferred.
+          if ! python3 -c 'import json,sys; json.load(open(sys.argv[1]))' \
+              parity-report.json; then
+            echo "::error::parity-report.json is not valid JSON (generator exit ${json_status})."
+            exit 1
           fi
-          bash workspace/.github/scripts/check-sdk-parity.sh $flags | tee parity-report.txt
-          echo "exit=$?" >> "$GITHUB_OUTPUT"
-          bash workspace/.github/scripts/check-sdk-parity.sh $flags --json > parity-report.json || true
 
       - name: Upload report
         if: always()
@@ -71,7 +158,12 @@ jobs:
             parity-report.json
 
       - name: Comment on PR
-        if: github.event_name == 'pull_request'
+        # Pull requests from forks receive a read-only token, so commenting
+        # would fail the job and mask the parity result that the final step
+        # reports honestly. Skip the comment, never the gate.
+        if: >-
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository
         uses: actions/github-script@v7
         with:
           script: |
@@ -87,8 +179,15 @@ jobs:
             });
 
       - name: Fail on regression
+        env:
+          PARITY_EXIT: ${{ steps.parity.outputs.exit }}
         run: |
-          if [ "${{ steps.parity.outputs.exit }}" != "0" ]; then
+          set -euo pipefail
+          if [ -z "$PARITY_EXIT" ]; then
+            echo "::error::Parity check did not report an exit status."
+            exit 1
+          fi
+          if [ "$PARITY_EXIT" != "0" ]; then
             echo "::error::Required SDK feature(s) missing. See parity-report.txt artifact."
             exit 1
           fi

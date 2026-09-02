@@ -12,6 +12,7 @@
 #   .github/scripts/check-sdk-parity.sh --sdk go       # one SDK
 #   .github/scripts/check-sdk-parity.sh --strict       # fail on `should`-level gaps too
 #   .github/scripts/check-sdk-parity.sh --json
+#   .github/scripts/check-sdk-parity.sh --list-repos   # repos this run reads
 #
 # Exit:
 #   0 = all required features satisfied (and `should` if --strict)
@@ -28,13 +29,15 @@ MARKERS_FILE="$SCRIPT_DIR/../parity-markers.txt"
 ONLY_SDK=""
 STRICT=false
 JSON=false
+LIST_REPOS=false
 
 while [ $# -gt 0 ]; do
   case "$1" in
     --sdk)    ONLY_SDK="${2:?--sdk requires a name}"; shift ;;
     --strict) STRICT=true ;;
     --json)   JSON=true ;;
-    -h|--help) sed -n '2,17p' "$0" | sed 's/^# \?//'; exit 0 ;;
+    --list-repos) LIST_REPOS=true ;;
+    -h|--help) sed -n '2,18p' "$0" | sed 's/^# \?//'; exit 0 ;;
     *) echo "error: unknown option: $1" >&2; exit 2 ;;
   esac
   shift
@@ -44,12 +47,13 @@ done
 
 # Parse parity.yml without yq dependency. We only support the structure documented
 # at the top of parity.yml.
-python3 - "$PARITY_FILE" "$MARKERS_FILE" "$WORKSPACE" "$ONLY_SDK" "$STRICT" "$JSON" <<'PY'
+python3 - "$PARITY_FILE" "$MARKERS_FILE" "$WORKSPACE" "$ONLY_SDK" "$STRICT" "$JSON" "$LIST_REPOS" <<'PY'
 import os, re, subprocess, sys, json
 
-parity_file, markers_file, workspace, only_sdk, strict_str, json_str = sys.argv[1:7]
+parity_file, markers_file, workspace, only_sdk, strict_str, json_str, list_repos_str = sys.argv[1:8]
 strict = strict_str == "true"
 emit_json = json_str == "true"
+list_repos = list_repos_str == "true"
 
 # --- Tiny YAML loader (limited subset) ----------------------------------------
 def load_yaml(path):
@@ -106,6 +110,29 @@ def load_yaml(path):
 cfg = load_yaml(parity_file)
 sdks = cfg.get("sdks", {})
 features = cfg.get("features", {})
+
+# --- Repository selection ------------------------------------------------------
+# Emitting the repositories this run actually reads lets the CI job clone only
+# those, instead of the whole organization. Fewer clones means fewer chances of
+# needing credentials for a repository the parity check never opens.
+if list_repos:
+    if only_sdk and only_sdk not in sdks:
+        print(f"error: unknown sdk '{only_sdk}'", file=sys.stderr)
+        sys.exit(2)
+    target = [only_sdk] if only_sdk else list(sdks.keys())
+    names = []
+    for sdk in target:
+        repo = sdks.get(sdk, {}).get("repo", "")
+        if not repo:
+            print(f"error: sdk '{sdk}' declares no repo in {parity_file}", file=sys.stderr)
+            sys.exit(2)
+        if repo not in names:
+            names.append(repo)
+    if not names:
+        print(f"error: {parity_file} declares no SDK repositories", file=sys.stderr)
+        sys.exit(2)
+    print("\n".join(names))
+    sys.exit(0)
 
 # --- Markers ------------------------------------------------------------------
 markers = {}
