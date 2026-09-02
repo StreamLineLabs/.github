@@ -50,6 +50,7 @@
       "provenance_url": null,
       "signature_identity": null,
       "oidc_issuer": "https://token.actions.githubusercontent.com",
+      "packages": [],
       "status": "unpublished"
     },
     "sdk_packages": {

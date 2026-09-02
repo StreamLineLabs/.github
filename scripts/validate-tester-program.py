@@ -174,14 +174,56 @@ SDK_SIGNERS = {
 
 OIDC_ISSUER = "https://token.actions.githubusercontent.com"
 
+# Terraform provider packaging, mirrored from the provider's .goreleaser.yml.
+# The Terraform Registry protocol requires exactly these names, so declaring a
+# package set that does not match them declares something uninstallable.
+TERRAFORM_PROVIDER_NAME = "terraform-provider-streamline"
+REQUIRED_TERRAFORM_PLATFORMS = {
+    "darwin_amd64",
+    "darwin_arm64",
+    "linux_amd64",
+    "linux_arm64",
+    "windows_amd64",
+}
+TERRAFORM_ARCHIVE = re.compile(
+    rf"^{re.escape(TERRAFORM_PROVIDER_NAME)}_"
+    r"(?P<version>[0-9][0-9A-Za-z.+-]*)_"
+    r"(?P<os>[a-z0-9]+)_(?P<arch>[a-z0-9]+)\.zip$"
+)
+TERRAFORM_REFERENCE = re.compile(
+    r"^[a-z0-9.-]+/[A-Za-z0-9_-]+/[A-Za-z0-9_-]+$"
+)
+
 ARTIFACT_SIGNERS = {
     "core_archives": ("streamlinelabs/streamline", "release.yml"),
     "desktop_installers": ("streamlinelabs/streamline-desktop", "release.yml"),
 }
 
+VALID_PROGRAM_STATUSES = {"blocked", "ready", "closed"}
+
+# Statuses an artifact may declare. Only "published" asserts public availability.
+VALID_ARTIFACT_STATUSES = {"unpublished", "published"}
+
+# Artifact keys whose nested payloads must stay empty while the program is
+# blocked, so a blocked manifest can never imply an available release.
+ARTIFACT_ITEM_KEYS = ("core_archives", "desktop_installers", "sdk_packages")
+
 
 def fail(message: str, failures: list[str]) -> None:
     failures.append(message)
+
+
+def read_text(path: Path, failures: list[str]) -> str | None:
+    """Read a required repository file, recording a failure instead of raising."""
+    try:
+        return path.read_text(encoding="utf-8")
+    except OSError as error:
+        try:
+            label = path.relative_to(ROOT)
+        except ValueError:
+            label = path
+        fail(f"could not read required file {label}: {error}", failures)
+        return None
 
 
 def validate_docs(failures: list[str]) -> set[str]:
@@ -216,7 +258,9 @@ def validate_docs(failures: list[str]) -> set[str]:
         fail(f"TESTING/SCENARIOS.md is missing scenarios: {sorted(missing_required)}", failures)
 
     for filename in ("README.md", "MATRIX.md"):
-        content = (TESTING / filename).read_text(encoding="utf-8")
+        content = read_text(TESTING / filename, failures)
+        if content is None:
+            continue
         references = set(re.findall(r"\b[A-Z0-9]+-[0-9]{3}\b", content))
         scenario_prefixes = {scenario_id.split("-", 1)[0] for scenario_id in scenario_ids}
         scenario_references = {
@@ -228,11 +272,101 @@ def validate_docs(failures: list[str]) -> set[str]:
         if undefined:
             fail(f"TESTING/{filename} references undefined scenarios: {sorted(undefined)}", failures)
 
-    matrix = (TESTING / "MATRIX.md").read_text(encoding="utf-8")
+    matrix = read_text(TESTING / "MATRIX.md", failures)
+    if matrix is None:
+        return set(scenario_ids)
     for scenario_id in scenario_ids:
         if scenario_id not in matrix and scenario_id != "CLOUD-001":
             fail(f"TESTING/MATRIX.md does not reference {scenario_id}", failures)
     return set(scenario_ids)
+
+
+def validate_terraform_packages(
+    provider: dict[str, object], release_candidate: str, failures: list[str]
+) -> None:
+    """Validate the declared Terraform provider package set.
+
+    A signed checksum manifest proves the digests are authentic, not that any
+    installable package exists. The manifest must therefore declare the package
+    URLs and platforms so the artifact verifier can download each archive, hash
+    it against the signed checksums, and confirm the executable layout.
+    """
+    packages = provider.get("packages")
+    if not isinstance(packages, list):
+        fail("terraform_provider.packages must be a list", failures)
+        return
+    if not packages:
+        fail(
+            "terraform_provider.packages must declare the provider archives "
+            "(URL, platform, sha256) for an enabled terraform track",
+            failures,
+        )
+        return
+
+    platforms: set[str] = set()
+    seen_urls: set[str] = set()
+    for index, package in enumerate(packages):
+        label = f"terraform_provider.packages[{index}]"
+        if not isinstance(package, dict):
+            fail(f"{label} must be an object", failures)
+            continue
+
+        platform = package.get("platform")
+        if not isinstance(platform, str) or not platform:
+            fail(f"{label}.platform is required", failures)
+            platform = None
+        elif platform in platforms:
+            fail(f"{label}.platform {platform!r} is declared more than once", failures)
+        else:
+            platforms.add(platform)
+
+        digest = package.get("sha256")
+        if not isinstance(digest, str) or re.fullmatch(r"[a-f0-9]{64}", digest) is None:
+            fail(f"{label}.sha256 must be a lowercase SHA-256 digest", failures)
+
+        url = package.get("url")
+        require_https(f"{label}.url", url, failures)
+        if not isinstance(url, str) or not url.startswith("https://"):
+            continue
+        if url in seen_urls:
+            fail(f"{label}.url is declared more than once", failures)
+        seen_urls.add(url)
+        if not identifies_release(url, release_candidate):
+            fail(f"{label}.url does not identify {release_candidate}", failures)
+
+        filename = url.rstrip("/").rsplit("/", 1)[-1]
+        match = TERRAFORM_ARCHIVE.match(filename)
+        if match is None:
+            fail(
+                f"{label}.url must end in {TERRAFORM_PROVIDER_NAME}"
+                f"_<version>_<os>_<arch>.zip, got {filename!r}",
+                failures,
+            )
+            continue
+        # An archive built for another version is the failure mode this whole
+        # check exists to catch: it is signed, it hashes correctly, and it
+        # installs the wrong provider.
+        if match.group("version") != release_candidate:
+            fail(
+                f"{label}: archive {filename!r} declares version "
+                f"{match.group('version')!r}, not {release_candidate!r}",
+                failures,
+            )
+        archive_platform = f"{match.group('os')}_{match.group('arch')}"
+        if platform is not None and archive_platform != platform:
+            fail(
+                f"{label}.platform is {platform!r} but the archive name says "
+                f"{archive_platform!r}",
+                failures,
+            )
+
+    missing = REQUIRED_TERRAFORM_PLATFORMS - platforms
+    if missing:
+        fail(
+            f"terraform_provider.packages is missing required platforms: "
+            f"{sorted(missing)}",
+            failures,
+        )
 
 
 def validate_artifact_items(
@@ -351,20 +485,25 @@ def verify_github_owner(owner: str, failures: list[str]) -> None:
         return
 
     handle = owner.removeprefix("@")
-    if "/" in handle:
+    is_team = "/" in handle
+    if is_team:
         organization, team = handle.split("/", 1)
         api_path = (
             f"/orgs/{organization}/teams/{team}/repos/"
             "streamlinelabs/.github"
         )
+        # The repository media type is required for the team endpoint to return
+        # a permissions payload instead of an empty 204 response.
+        accept = "application/vnd.github.v3.repository+json"
     else:
         api_path = (
             f"/repos/streamlinelabs/.github/collaborators/{handle}/permission"
         )
+        accept = "application/vnd.github+json"
 
     request = Request(
         f"https://api.github.com{api_path}",
-        headers=github_headers(token),
+        headers=github_headers(token, accept),
     )
     try:
         with urlopen(request, timeout=10) as response:
@@ -372,12 +511,19 @@ def verify_github_owner(owner: str, failures: list[str]) -> None:
     except HTTPError as error:
         fail(f"{owner} does not have verifiable triage access (HTTP {error.code})", failures)
         return
-    except URLError as error:
-        fail(f"could not verify GitHub owner {owner}: {error.reason}", failures)
+    except (URLError, OSError) as error:
+        fail(f"could not verify GitHub owner {owner}: {error}", failures)
         return
 
-    data = json.loads(payload)
-    if "/" not in handle:
+    try:
+        data = json.loads(payload)
+    except (ValueError, TypeError) as error:
+        fail(f"could not parse triage access response for {owner}: {error}", failures)
+        return
+    if not isinstance(data, dict):
+        fail(f"unexpected triage access response for {owner}", failures)
+        return
+    if not is_team:
         if data.get("permission") not in {"triage", "write", "maintain", "admin"}:
             fail(f"{owner} does not have triage-or-higher repository access", failures)
     else:
@@ -389,12 +535,100 @@ def verify_github_owner(owner: str, failures: list[str]) -> None:
             fail(f"{owner} does not have triage-or-higher repository access", failures)
 
 
-def github_headers(token: str) -> dict[str, str]:
+def github_headers(
+    token: str, accept: str = "application/vnd.github+json"
+) -> dict[str, str]:
     return {
-        "Accept": "application/vnd.github+json",
+        "Accept": accept,
         "Authorization": f"Bearer {token}",
         "X-GitHub-Api-Version": "2022-11-28",
     }
+
+
+def validate_blocked_manifest(manifest: dict[str, object], failures: list[str]) -> None:
+    """Enforce that a blocked manifest cannot imply an available release.
+
+    A blocked program is the honest default. It must document why it is blocked
+    and must never carry published artifacts, passing smoke checks, or open
+    tracks that would let a tester infer readiness from the manifest alone.
+    """
+    blockers = manifest.get("known_blockers")
+    if not isinstance(blockers, list) or not blockers:
+        fail("blocked tester program must list known_blockers", failures)
+    elif not all(isinstance(blocker, str) and blocker.strip() for blocker in blockers):
+        fail("known_blockers entries must be non-empty strings", failures)
+
+    tracks = manifest.get("supported_tracks")
+    if not isinstance(tracks, list) or tracks:
+        fail("blocked tester program must not enable supported_tracks", failures)
+    sdks = manifest.get("supported_sdks")
+    if not isinstance(sdks, list) or sdks:
+        fail("blocked tester program must not enable supported_sdks", failures)
+
+    smoke_checks = manifest.get("smoke_checks")
+    if not isinstance(smoke_checks, dict):
+        fail("smoke_checks must be an object", failures)
+    elif smoke_checks.get("status") == "passed":
+        fail("blocked tester program must not report passed smoke_checks", failures)
+
+    # Optional identity fields may be pre-populated while preparing a window,
+    # but they must still be well-formed so they cannot be quietly wrong.
+    release_candidate = manifest.get("release_candidate")
+    if release_candidate is not None and (
+        not isinstance(release_candidate, str)
+        or re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+-rc\.[0-9]+", release_candidate) is None
+    ):
+        fail("release_candidate must be null or use the form X.Y.Z-rc.N", failures)
+    commit_sha = manifest.get("commit_sha")
+    if commit_sha is not None and (
+        not isinstance(commit_sha, str)
+        or re.fullmatch(r"[a-f0-9]{40}", commit_sha) is None
+    ):
+        fail("commit_sha must be null or a full lowercase 40-character Git SHA", failures)
+
+    artifacts = manifest.get("artifacts")
+    if not isinstance(artifacts, dict):
+        fail("artifacts must be an object", failures)
+        return
+    missing_artifacts = REQUIRED_ARTIFACT_KEYS - set(artifacts)
+    if missing_artifacts:
+        fail(f"release manifest missing artifacts: {sorted(missing_artifacts)}", failures)
+    for name in sorted(REQUIRED_ARTIFACT_KEYS & set(artifacts)):
+        artifact = artifacts[name]
+        if not isinstance(artifact, dict):
+            fail(f"{name} must be an object", failures)
+            continue
+        artifact_status = artifact.get("status")
+        if artifact_status not in VALID_ARTIFACT_STATUSES:
+            fail(
+                f"{name}.status must be one of {sorted(VALID_ARTIFACT_STATUSES)}",
+                failures,
+            )
+        if artifact_status == "published":
+            fail(
+                f"{name} must not claim published while program_status is blocked",
+                failures,
+            )
+        if name in ARTIFACT_ITEM_KEYS:
+            items = artifact.get("items")
+            if not isinstance(items, list):
+                fail(f"{name}.items must be a list", failures)
+            elif items:
+                fail(
+                    f"{name}.items must be empty while program_status is blocked",
+                    failures,
+                )
+        if name == "terraform_provider":
+            # Same honesty rule as `items`: a blocked program must not advertise
+            # downloadable provider archives.
+            packages = artifact.get("packages")
+            if not isinstance(packages, list):
+                fail(f"{name}.packages must be a list", failures)
+            elif packages:
+                fail(
+                    f"{name}.packages must be empty while program_status is blocked",
+                    failures,
+                )
 
 
 def validate_manifest(
@@ -412,13 +646,16 @@ def validate_manifest(
     if manifest.get("schema_version") != 1:
         fail("release candidate schema_version must be 1", failures)
     status = manifest.get("program_status")
-    if status not in {"blocked", "ready", "closed"}:
+    if status not in VALID_PROGRAM_STATUSES:
         fail("program_status must be blocked, ready, or closed", failures)
         return
 
+    channel = manifest.get("channel")
+    if not isinstance(channel, str) or not channel.strip():
+        fail("channel must be a non-empty string", failures)
+
     if status == "blocked":
-        if not manifest.get("known_blockers"):
-            fail("blocked tester program must list known_blockers", failures)
+        validate_blocked_manifest(manifest, failures)
         return
 
     test_window = manifest.get("test_window")
@@ -517,6 +754,12 @@ def validate_manifest(
         fail(f"supported_tracks contains unknown tracks: {sorted(unknown_tracks)}", failures)
         return
 
+    if "sdk" not in tracks and manifest.get("supported_sdks"):
+        fail(
+            "supported_sdks must be empty unless the sdk track is enabled",
+            failures,
+        )
+
     if smoke_checks.get("status") != "passed":
         fail("smoke_checks.status must be passed before testing", failures)
     smoke_completed_at = parse_timestamp(
@@ -557,6 +800,11 @@ def validate_manifest(
             fail(f"{name} must be an object", failures)
         else:
             artifact_objects[name] = artifact
+            if artifact.get("status") not in VALID_ARTIFACT_STATUSES:
+                fail(
+                    f"{name}.status must be one of {sorted(VALID_ARTIFACT_STATUSES)}",
+                    failures,
+                )
     if len(artifact_objects) != len(REQUIRED_ARTIFACT_KEYS):
         return
 
@@ -616,6 +864,12 @@ def validate_manifest(
             fail("terraform_provider.version must match release_candidate", failures)
         if not provider.get("reference"):
             fail("terraform_provider.reference is required before testing", failures)
+        elif not TERRAFORM_REFERENCE.match(str(provider.get("reference")).strip()):
+            fail(
+                "terraform_provider.reference must be <hostname>/<namespace>/<type>",
+                failures,
+            )
+        validate_terraform_packages(provider, release_candidate_text, failures)
         require_https(
             "terraform_provider.checksum_manifest_url",
             provider.get("checksum_manifest_url"),
@@ -886,11 +1140,22 @@ def validate_issue_forms(
                 "ready tester program must publish the release candidate report form",
                 failures,
             )
-        elif active_report.read_text(encoding="utf-8") != report_content:
-            fail("active release candidate report form is out of sync", failures)
-    elif program_status in {"blocked", "closed"} and active_report.exists():
+        else:
+            active_content = read_text(active_report, failures)
+            if active_content is not None and active_content != report_content:
+                fail("active release candidate report form is out of sync", failures)
+    elif program_status in {"blocked", "closed"}:
+        if active_report.exists():
+            fail(
+                f"release candidate report form must be hidden while status is "
+                f"{program_status}",
+                failures,
+            )
+    else:
+        # Never pass the publication gate on an undetermined program status.
         fail(
-            f"release candidate report form must be hidden while status is {program_status}",
+            "cannot determine repository program_status; refusing to accept the "
+            "release candidate report form state",
             failures,
         )
 
@@ -899,10 +1164,41 @@ def validate_issue_forms(
     if missing_interest:
         fail(f"tester interest form missing IDs: {sorted(missing_interest)}", failures)
 
-    labels_script = (ROOT / "scripts" / "apply-labels.sh").read_text(encoding="utf-8")
+    labels_script = read_text(ROOT / "scripts" / "apply-labels.sh", failures)
+    if labels_script is None:
+        return
     for label in ("testing", "beta-feedback", "severity: s0", "severity: s1"):
         if f'"{label}|' not in labels_script:
             fail(f"scripts/apply-labels.sh is missing tester label {label!r}", failures)
+
+
+def repository_program_status(failures: list[str]) -> str | None:
+    """Read the repository manifest status used to gate issue-form publication.
+
+    This is intentionally independent of ``--manifest`` so that validating a
+    candidate manifest can never skip the published-form invariants.
+    """
+    path = TESTING / "release-candidate.json"
+    content = read_text(path, failures)
+    if content is None:
+        return None
+    try:
+        manifest = json.loads(content)
+    except json.JSONDecodeError as error:
+        fail(f"invalid TESTING/release-candidate.json: {error}", failures)
+        return None
+    if not isinstance(manifest, dict):
+        fail("release candidate manifest must be a JSON object", failures)
+        return None
+    status = manifest.get("program_status")
+    if status not in VALID_PROGRAM_STATUSES:
+        fail(
+            "TESTING/release-candidate.json program_status must be blocked, "
+            "ready, or closed",
+            failures,
+        )
+        return None
+    return status
 
 
 def main() -> int:
@@ -923,21 +1219,18 @@ def main() -> int:
     failures: list[str] = []
     scenario_ids = validate_docs(failures)
     validate_manifest(args.manifest.resolve(), failures, args.verify_github_owners)
-    program_status = None
-    default_manifest = (TESTING / "release-candidate.json").resolve()
-    if args.manifest.resolve() == default_manifest:
-        try:
-            program_status = json.loads(default_manifest.read_text(encoding="utf-8")).get(
-                "program_status"
-            )
-        except (OSError, json.JSONDecodeError, AttributeError):
-            pass
+    program_status = repository_program_status(failures)
     validate_issue_forms(failures, scenario_ids, program_status)
 
-    profile = (ROOT / "profile" / "README.md").read_text(encoding="utf-8")
-    for required_link in ("TESTING/README.md", "TESTING/release-candidate.json", "issues/new/choose"):
-        if required_link not in profile:
-            fail(f"profile/README.md is missing tester link {required_link!r}", failures)
+    profile = read_text(ROOT / "profile" / "README.md", failures)
+    if profile is not None:
+        for required_link in (
+            "TESTING/README.md",
+            "TESTING/release-candidate.json",
+            "issues/new/choose",
+        ):
+            if required_link not in profile:
+                fail(f"profile/README.md is missing tester link {required_link!r}", failures)
 
     if failures:
         print("Tester program validation failed:", file=sys.stderr)

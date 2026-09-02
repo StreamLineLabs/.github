@@ -107,5 +107,28 @@ jobs:
 
       - uses: slsa-framework/slsa-verifier/actions/installer@v2.7.0
 
+      - name: Install Terraform
+        uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
+        with:
+          terraform_version: "1.7.5"
+          terraform_wrapper: false
+
+      - name: Verify Terraform version
+        env:
+          EXPECTED_TERRAFORM_VERSION: "1.7.5"
+        run: |
+          set -euo pipefail
+          actual="$(
+            terraform version -json |
+              python3 -c 'import json, sys; print(json.load(sys.stdin)["terraform_version"])'
+          )"
+          if [ "$actual" != "$EXPECTED_TERRAFORM_VERSION" ]; then
+            echo "::error::expected Terraform $EXPECTED_TERRAFORM_VERSION, got $actual"
+            exit 1
+          fi
+
+      - name: Exercise offline Terraform fixture
+        run: python3 workspace/.github/scripts/test-tester-validator.py --terraform-init-fixture
+
       - name: Verify published tester artifacts
         run: python3 workspace/.github/scripts/verify-tester-artifacts.py

@@ -36,6 +36,9 @@ env:
   STREAMLINE_KAFKA_PORT: '9092'
   STREAMLINE_HTTP_PORT: '9094'
 
+permissions:
+  contents: read
+
 jobs:
   start-server:
     name: Start Streamline Server
@@ -82,11 +85,117 @@ jobs:
           repository: streamlinelabs/streamline-go-sdk
       - uses: actions/setup-go@v5
         with:
-          go-version: '1.22'
+          go-version-file: go.mod
       - name: Run conformance tests
-        run: go test -v -tags=conformance -run TestConformance ./...
+        # The suite lives in conformance_test.go behind `//go:build integration`,
+        # so without -tags=integration it is not even compiled and `go test`
+        # exits 0 having run nothing. The -run filter matches the real test
+        # names (TestP01_SimpleProduce, TestC01_Subscribe, ...); the auth suite
+        # (TestA##) is excluded because this workflow provisions no auth
+        # fixture, and those tests skip by design without one.
         env:
-          STREAMLINE_BOOTSTRAP_SERVERS: localhost:9092
+          # Names come from streamline-go-sdk/testutil_test.go:
+          #   STREAMLINE_BOOTSTRAP           host:port of the Kafka listener
+          #   STREAMLINE_HTTP                base URL of the HTTP API
+          #   STREAMLINE_REQUIRE_INTEGRATION turns an unreachable server into a
+          #                                  failure instead of a local skip
+          STREAMLINE_BOOTSTRAP: localhost:9092
+          STREAMLINE_HTTP: http://localhost:9094
+          STREAMLINE_REQUIRE_INTEGRATION: 'true'
+        run: |
+          set -euo pipefail
+          go test -json -count=1 -tags=integration \
+            -run 'Test[PCGDSEF][0-9]' -timeout 300s ./... \
+            | tee "$RUNNER_TEMP/go-conformance.json"
+      # Runs even when the step above failed, so a false "pass" — a wrong -run
+      # pattern, a missing build tag, a fixture that never came up so every
+      # test skipped, or a truncated/crashed stream — is reported as a failure
+      # instead of a green exit code standing in for real coverage.
+      - name: Enforce executed-test guard
+        if: always()
+        run: |
+          set -euo pipefail
+          # Threshold tracks the suite instead of a hand-maintained constant.
+          # grep exits non-zero when the file is missing or matches nothing,
+          # which fails this step under `set -e` rather than passing with 0.
+          min="$(grep -cE '^func Test[PCGDSEF][0-9]{2}_' conformance_test.go)"
+          echo "Required conformance tests declared in conformance_test.go: $min"
+          python3 - "$RUNNER_TEMP/go-conformance.json" "$min" <<'GO_TEST_GUARD_PY'
+          """Fail unless a `go test -json` stream proves tests really ran."""
+          import json
+          import sys
+
+          path, minimum = sys.argv[1], int(sys.argv[2])
+          executed: set[str] = set()
+          skipped: set[str] = set()
+          failed: set[str] = set()
+          cached: set[str] = set()
+          terminal: str | None = None
+          events = 0
+
+          try:
+              stream = open(path, encoding="utf-8")
+          except OSError as error:
+              print(f"executed-test guard: cannot read {path}: {error}", file=sys.stderr)
+              raise SystemExit(1)
+
+          with stream:
+              for line in stream:
+                  line = line.strip()
+                  if not line.startswith("{"):
+                      continue
+                  try:
+                      event = json.loads(line)
+                  except json.JSONDecodeError:
+                      continue
+                  events += 1
+                  action = event.get("Action")
+                  test = event.get("Test")
+                  if "(cached)" in (event.get("Output") or ""):
+                      cached.add(event.get("Package") or "<unknown package>")
+                  if test:
+                      if action in ("pass", "fail"):
+                          executed.add(test)
+                      elif action == "skip":
+                          skipped.add(test)
+                      if action == "fail":
+                          failed.add(test)
+                  elif action in ("pass", "fail"):
+                      terminal = action
+
+          print(
+              f"executed-test guard: executed={len(executed)} "
+              f"skipped={len(skipped)} min-required={minimum}"
+          )
+
+          problems = []
+          if events == 0:
+              problems.append("no go test -json events were captured")
+          if failed:
+              problems.append(f"failing tests: {sorted(failed)}")
+          if cached:
+              problems.append(f"cached (stale) package results: {sorted(cached)}")
+          if terminal is None:
+              problems.append(
+                  "no terminating package result; the run crashed or was truncated"
+              )
+          if not executed:
+              problems.append(
+                  "zero tests executed — every test skipped or the -run pattern "
+                  "matched nothing; this is not a passing conformance run"
+              )
+          elif len(executed) < minimum:
+              problems.append(
+                  f"only {len(executed)} test(s) executed, need at least {minimum}"
+              )
+
+          if problems:
+              for problem in problems:
+                  print(f"::error::executed-test guard: {problem}")
+              raise SystemExit(1)
+
+          print(f"executed-test guard: OK ({len(executed)} executed >= {minimum})")
+          GO_TEST_GUARD_PY
 
   conformance-python:
     name: Python SDK Conformance
@@ -255,7 +364,10 @@ jobs:
     name: Swift SDK Conformance
     needs: start-server
     if: contains(github.event.inputs.sdks || 'all', 'swift') || contains(github.event.inputs.sdks || 'all', 'all')
-    runs-on: macos-latest
+    # GitHub-hosted macOS runners do not provide a Docker daemon. Swift is
+    # supported on Ubuntu, which lets this job start the same containerised
+    # server as the other SDK jobs instead of failing before tests begin.
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
@@ -265,12 +377,23 @@ jobs:
           swift-version: '5.9'
       - name: Start Streamline server
         run: |
+          set -euo pipefail
           docker run -d --name streamline \
             -p 9092:9092 -p 9094:9094 \
             ghcr.io/streamlinelabs/streamline:0.2.0
-          for i in $(seq 1 30); do
-            curl -sf http://localhost:9094/health/live && break || sleep 2
+          # Fail closed: an exhausted readiness loop must not report success,
+          # otherwise the conformance tests run against a server that never
+          # started and their failures are misattributed to the SDK.
+          for _ in $(seq 1 30); do
+            if curl -sf http://localhost:9094/health/live >/dev/null; then
+              echo "Streamline server reported healthy."
+              exit 0
+            fi
+            sleep 2
           done
+          echo "::error::Streamline server did not become healthy within 60s."
+          docker logs streamline || true
+          exit 1
       - name: Run conformance tests
         run: swift test --filter ConformanceTests
         env:
@@ -281,21 +404,99 @@ jobs:
 
   summary:
     name: Conformance Summary
-    needs: [conformance-go, conformance-python, conformance-node, conformance-java, conformance-rust, conformance-dotnet, conformance-kotlin, conformance-swift]
+    needs: [start-server, conformance-go, conformance-python, conformance-node, conformance-java, conformance-rust, conformance-dotnet, conformance-kotlin, conformance-swift]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Report results
+        env:
+          # Pass job results through env rather than interpolating them into the
+          # shell, and keep the names aligned with the table rows below.
+          RESULT_SERVER: ${{ needs.start-server.result }}
+          RESULT_GO: ${{ needs.conformance-go.result }}
+          RESULT_PYTHON: ${{ needs.conformance-python.result }}
+          RESULT_NODE: ${{ needs.conformance-node.result }}
+          RESULT_JAVA: ${{ needs.conformance-java.result }}
+          RESULT_RUST: ${{ needs.conformance-rust.result }}
+          RESULT_DOTNET: ${{ needs.conformance-dotnet.result }}
+          RESULT_KOTLIN: ${{ needs.conformance-kotlin.result }}
+          RESULT_SWIFT: ${{ needs.conformance-swift.result }}
+          REQUESTED_SDKS: ${{ github.event.inputs.sdks || 'all' }}
         run: |
-          echo "## Cross-SDK Conformance Results" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "| SDK | Status |" >> $GITHUB_STEP_SUMMARY
-          echo "|-----|--------|" >> $GITHUB_STEP_SUMMARY
-          echo "| Go | ${{ needs.conformance-go.result }} |" >> $GITHUB_STEP_SUMMARY
-          echo "| Python | ${{ needs.conformance-python.result }} |" >> $GITHUB_STEP_SUMMARY
-          echo "| Node.js | ${{ needs.conformance-node.result }} |" >> $GITHUB_STEP_SUMMARY
-          echo "| Java | ${{ needs.conformance-java.result }} |" >> $GITHUB_STEP_SUMMARY
-          echo "| Rust | ${{ needs.conformance-rust.result }} |" >> $GITHUB_STEP_SUMMARY
-          echo "| .NET | ${{ needs.conformance-dotnet.result }} |" >> $GITHUB_STEP_SUMMARY
-          echo "| Kotlin | ${{ needs.conformance-kotlin.result }} |" >> $GITHUB_STEP_SUMMARY
-          echo "| Swift | ${{ needs.conformance-swift.result }} |" >> $GITHUB_STEP_SUMMARY
+          set -euo pipefail
+
+          # "slug|display name|result" entries keep selection, reporting, and
+          # the final gate in one source of truth.
+          entries=(
+            "go|Go|${RESULT_GO}"
+            "python|Python|${RESULT_PYTHON}"
+            "node|Node.js|${RESULT_NODE}"
+            "java|Java|${RESULT_JAVA}"
+            "rust|Rust|${RESULT_RUST}"
+            "dotnet|.NET|${RESULT_DOTNET}"
+            "kotlin|Kotlin|${RESULT_KOTLIN}"
+            "swift|Swift|${RESULT_SWIFT}"
+          )
+
+          {
+            echo "## Cross-SDK Conformance Results"
+            echo ""
+            echo "| SDK | Status |"
+            echo "|-----|--------|"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          failed=""
+          server_result="${RESULT_SERVER:-missing}"
+          echo "| Server | ${server_result} |" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$server_result" != "success" ]; then
+            failed="${failed} Server(${server_result})"
+          fi
+
+          requested="$(printf '%s' "$REQUESTED_SDKS" | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')"
+          is_selected() {
+            case "$requested" in
+              *all*|*"$1"*) return 0 ;;
+              *) return 1 ;;
+            esac
+          }
+
+          selected_count=0
+          for entry in "${entries[@]}"; do
+            slug="${entry%%|*}"
+            remainder="${entry#*|}"
+            sdk="${remainder%%|*}"
+            result="${remainder#*|}"
+            # A job that never ran reports an empty result; treat that as a
+            # failure so a broken matrix cannot pass silently.
+            [ -n "$result" ] || result="missing"
+            echo "| ${sdk} | ${result} |" >> "$GITHUB_STEP_SUMMARY"
+
+            if is_selected "$slug"; then
+              selected_count=$((selected_count + 1))
+              if [ "$result" != "success" ]; then
+                failed="${failed} ${sdk}(${result})"
+              fi
+            elif [ "$result" != "skipped" ]; then
+              # An unselected job must not run. Treat a mismatch between the
+              # selection input and the job conditions as a workflow defect.
+              failed="${failed} ${sdk}(unexpected-${result})"
+            fi
+          done
+
+          if [ "$selected_count" -eq 0 ]; then
+            failed="${failed} No-SDK-selected(${requested:-empty})"
+          fi
+
+          if [ -n "$failed" ]; then
+            {
+              echo ""
+              echo "> **Conformance failed for:**${failed}"
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Conformance failed for:${failed}"
+            exit 1
+          fi
+
+          {
+            echo ""
+            echo "> All selected SDK conformance jobs passed."
+          } >> "$GITHUB_STEP_SUMMARY"

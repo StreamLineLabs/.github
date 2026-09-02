@@ -3,9 +3,10 @@
 # Run this before launch.sh phase 2 to catch issues.
 #
 # Usage: ./verify-publish-readiness.sh [--fix]
+# Requires python3, cosign, and slsa-verifier to verify installer assets.
 
 set -euo pipefail
-ORG_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+ORG_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 FIX=false
 [ "${1:-}" = "--fix" ] && FIX=true
 
@@ -154,7 +155,13 @@ fi
 # ── Infrastructure ──
 echo ""
 echo "  Infrastructure"
-[ -f "$ORG_DIR/streamline-deploy/scripts/install.sh" ] && check "install.sh" pass || check "install.sh" fail
+if python3 "$ORG_DIR/.github/scripts/verify-tester-artifacts.py" \
+    --require-installers; then
+    check "public installers and published assets verified" pass
+else
+    check "public installers and published assets" fail \
+        "The installer must be active and every required installer asset must be published, signed, and verified."
+fi
 [ -x "$ORG_DIR/.github/scripts/launch.sh" ] && check "launch.sh executable" pass || check "launch.sh" fail
 [ -f "$ORG_DIR/streamline/.github/workflows/publish-sdks.yml" ] && check "publish-sdks.yml" pass || check "publish-sdks.yml" fail
 
@@ -167,7 +174,9 @@ echo ""
 
 if [ $FAIL -eq 0 ]; then
     echo "  ✅ Ready to publish! Run: .github/scripts/launch.sh --all"
+    exit 0
 else
     echo "  ❌ Fix $FAIL issue(s) before publishing."
     [ "$FIX" = true ] || echo "  Run with --fix for auto-repair suggestions."
+    exit 1
 fi
