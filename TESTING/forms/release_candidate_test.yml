@@ -31,7 +31,7 @@ body:
     attributes:
       label: Release candidate
       description: Exact RC identifier from the tester manifest
-      placeholder: "0.3.0-rc.1"
+      placeholder: "0.4.0-rc.1"
     validations:
       required: true
 
@@ -96,7 +96,7 @@ body:
         OS: Ubuntu 24.04
         Architecture: x86_64
         Install method: release tarball
-        Streamline: 0.3.0-rc.1
+        Streamline: 0.4.0-rc.1
     validations:
       required: true
 

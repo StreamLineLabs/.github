@@ -24,7 +24,7 @@ Streamline aims to be the **simplest, fastest way to add real-time streaming to 
 
 ---
 
-## Next Release — v0.3.0
+## Next Release — v0.4.0
 
 *Targeting Q2 2026*
 

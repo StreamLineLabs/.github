@@ -6,8 +6,8 @@ set -euo pipefail
 # Converts [Unreleased] sections to a dated release version across all repos.
 #
 # Usage:
-#   .github/scripts/prepare-changelogs.sh 0.3.0
-#   .github/scripts/prepare-changelogs.sh 0.3.0 --dry-run
+#   .github/scripts/prepare-changelogs.sh 0.4.0
+#   .github/scripts/prepare-changelogs.sh 0.4.0 --dry-run
 
 VERSION="${1:?Usage: $0 <version> [--dry-run]}"
 DRY_RUN=false

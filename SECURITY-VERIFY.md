@@ -134,6 +134,22 @@ no organization-wide check currently proves it.
 - **registry-signed only** = integrity comes from the package registry, not from
   a Streamline cosign identity.
 
+### Current release-candidate status
+
+No `v0.4.0-rc.1` release-candidate artifacts are published yet. The authoritative,
+machine-readable state — including the blockers — is
+[`TESTING/release-candidate.json`](./TESTING/release-candidate.json); the tester
+program stays `blocked` until every enabled track's artifacts have been
+downloaded and cryptographically verified by CI
+(`scripts/verify-tester-artifacts.py`).
+
+The public publish/launch gates invoke that verifier with
+`--require-installers`. This mode does not accept the normal `blocked` skip: it
+statically rejects a missing, inert, or deliberately disabled
+`streamline-deploy/scripts/install.sh`, requires both the `core-cli` and
+`desktop` tracks, and downloads and verifies every required installer asset.
+The launch remains blocked until all of those checks succeed.
+
 ### Terraform provider packages
 
 A signed `SHA256SUMS` manifest proves the listed digests are authentic. It does

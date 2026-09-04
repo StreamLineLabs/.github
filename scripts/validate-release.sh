@@ -7,7 +7,7 @@ set -euo pipefail
 #
 # Usage:
 #   .github/scripts/validate-release.sh [version]
-#   .github/scripts/validate-release.sh 0.3.0
+#   .github/scripts/validate-release.sh 0.4.0
 
 VERSION="${1:-}"
 PASS=0

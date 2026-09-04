@@ -2,7 +2,7 @@
   "schema_version": 1,
   "program_status": "blocked",
   "channel": "pre-recruitment",
-  "release_candidate": null,
+  "release_candidate": "0.4.0-rc.1",
   "commit_sha": null,
   "test_window": {
     "starts_at": null,
@@ -17,7 +17,7 @@
   "supported_sdks": [],
   "smoke_checks": {
     "status": "blocked",
-    "release_candidate": null,
+    "release_candidate": "0.4.0-rc.1",
     "commit_sha": null,
     "completed_at": null,
     "evidence_url": null
@@ -25,7 +25,7 @@
   "known_issues_url": null,
   "artifacts": {
     "core_image": {
-      "reference": "ghcr.io/streamlinelabs/streamline:0.3.0",
+      "reference": "ghcr.io/streamlinelabs/streamline:0.4.0-rc.1",
       "digest": null,
       "signature_identity": null,
       "oidc_issuer": "https://token.actions.githubusercontent.com",
@@ -81,7 +81,7 @@
     }
   },
   "known_blockers": [
-    "Core v0.3.0 image and platform archives are not publicly available.",
+    "Core v0.4.0-rc.1 image and platform archives are not publicly available.",
     "Desktop installers are not published or signed.",
     "The Terraform provider is not published in the Terraform Registry.",
     "Live integration environments and release credentials require human setup.",
